@@ -1,2 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+*.keystore
+*.jks
+.DS_Store
 __pycache__/
-*.onnx
+/spike/**/*.onnx

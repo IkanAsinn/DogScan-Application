@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name" translatable="false">DogScan</string>
+    <string name="back">Back</string>
+    <string name="cannot_open">This file could not be opened.</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="more_options">More options</string>
+    <string name="share">Share</string>
+    <string name="try_again">Try again</string>
+</resources>
