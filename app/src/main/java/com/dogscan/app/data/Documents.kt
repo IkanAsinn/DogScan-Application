@@ -1,5 +1,6 @@
 package com.dogscan.app.data
 
+import android.graphics.Bitmap
 import android.net.Uri
 import java.io.File
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,9 @@ interface DocumentRepository {
 
     /** A picture of the first page, or null when there is none yet. */
     suspend fun thumbnail(item: DocItem): File?
+
+    /** Keeps a picture made elsewhere, for example of the first page of a converted Office file. */
+    suspend fun saveThumbnail(item: DocItem, picture: Bitmap) {}
 
     /** Keeps [text] so that the search on the home screen also finds words inside the document. */
     suspend fun indexText(item: DocItem, text: String)
