@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
@@ -60,7 +61,9 @@ import com.dogscan.app.scan.session.ScanMode
 import com.dogscan.scan.FoundPage
 import com.dogscan.scan.Look
 import com.dogscan.scan.Quad
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun Messages(vm: ScanViewModel) {
@@ -175,11 +178,11 @@ fun CameraRoute(vm: ScanViewModel, onTwoShots: () -> Unit, onPages: () -> Unit, 
     }
 
     fun leave() {
-        if (session.pages.isEmpty()) {
+        if (vm.hasWork || capturing) {
+            closing = true
+        } else {
             vm.discard()
             onClose()
-        } else {
-            closing = true
         }
     }
     BackHandler { leave() }
@@ -225,7 +228,14 @@ fun CameraRoute(vm: ScanViewModel, onTwoShots: () -> Unit, onPages: () -> Unit, 
         ChoiceDialog(
             stringResource(R.string.scan_leave_title), stringResource(R.string.scan_leave_text),
             confirm = stringResource(R.string.scan_keep),
-            onConfirm = { closing = false; onClose() },
+            onConfirm = {
+                closing = false
+                scope.launch {
+                    // A photo being taken right now belongs to it too, unless the camera hangs.
+                    withTimeoutOrNull(5_000) { snapshotFlow { capturing }.first { !it } }
+                    vm.keepForLater()
+                }
+            },
             dismiss = stringResource(R.string.scan_discard),
             onDismiss = { closing = false; vm.discard(); onClose() },
             onCancel = { closing = false },

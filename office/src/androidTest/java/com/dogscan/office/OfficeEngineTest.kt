@@ -1,9 +1,11 @@
 package com.dogscan.office
 
+import android.app.ActivityManager
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -70,6 +72,22 @@ class OfficeEngineTest {
         val broken = File(context.cacheDir, "broken.docx").apply { writeBytes(byteArrayOf(80, 75, 3, 4, 1, 2, 3)) }
         val error = assertThrows(OfficeException::class.java) { runBlocking { engine.convertToPdf(broken, File(out, "broken.pdf")) } }
         assertEquals(OfficeException.Reason.DAMAGED, error.reason)
+    }
+
+    @Test
+    fun aWorkbookComesBackAfterAnotherFileAndAfterACrash() {
+        val book = timed("open xlsx") { engine.openSheets(sample("sample.xlsx")) }
+        suspend fun cell() = book.cellAt(0, book.sheets[0].columns[1] - 60, book.sheets[0].rows[3] - 60).content
+
+        timed("docx in between") { engine.convertToPdf(sample("sample.docx"), File(out, "between.pdf")) }
+        assertEquals("4800000", timed("after another file") { cell() })
+
+        val manager = context.getSystemService(ActivityManager::class.java)
+        val office = manager.runningAppProcesses.single { it.processName.endsWith(":office") }
+        Process.killProcess(office.pid)
+        assertEquals("4800000", timed("after a crash") { cell() })
+        assertEquals(90, runBlocking { book.render(0, Rect(0, 0, 9000, 9000), 90, 90) }.width)
+        runBlocking { book.close() }
     }
 
     @Test

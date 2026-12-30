@@ -60,9 +60,6 @@ internal object Key {
     const val TARGET = "target"
     const val FORMAT = "format"
     const val PASSWORD = "password"
-    const val NAMES = "names"
-    const val COLUMNS = "columns" // + sheet index
-    const val ROWS = "rows" // + sheet index
     const val SHEET = "sheet"
     const val AREA = "area"
     const val WIDTH = "width"

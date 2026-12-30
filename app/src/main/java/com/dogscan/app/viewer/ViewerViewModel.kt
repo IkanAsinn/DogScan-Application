@@ -67,10 +67,11 @@ sealed interface Content {
         val viewport = Viewport(layout.width.toFloat(), layout.height.toFloat())
     }
     class Sheets(val state: SheetState) : Content
-    class PlainText(val lines: List<String>, val truncated: Boolean) : Content
+    /** [rows] are the lines of the file, very long ones cut into pieces. */
+    class PlainText(val rows: TextRows, val truncated: Boolean) : Content
 }
 
-/** A match: in pages [rects] are on page [page]; in a text file [page] is the line. */
+/** A match: in pages [rects] are on page [page]; in a text file [page] is the row. */
 class Hit(val page: Int, val rects: List<RectF>)
 
 data class Search(val query: String = "", val hits: List<Hit> = emptyList(), val current: Int = 0, val running: Boolean = false) {
@@ -126,7 +127,17 @@ class ViewerViewModel(documentId: String, private val deps: ViewerDeps) : ViewMo
 
     private suspend fun renderTile(tile: Tile): Bitmap = when (val shown = content) {
         is Content.Pages -> shown.document.render(tile.key.block, tile.area, tile.width, tile.height)
-        is Content.Sheets -> shown.state.render(tile)
+        is Content.Sheets -> try {
+            shown.state.render(tile)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The engine has tried to open the workbook again by now. Offer a retry instead of an empty sheet.
+            if (content === shown && (e !is OfficeException || e.reason == OfficeException.Reason.CRASHED)) {
+                content = Content.Failed(R.string.error_crashed, canRetry = true)
+            }
+            throw e
+        }
         else -> error("Nothing to draw")
     }
 
@@ -140,6 +151,7 @@ class ViewerViewModel(documentId: String, private val deps: ViewerDeps) : ViewMo
     fun load(withPassword: String? = password) {
         password = withPassword
         content = Content.Loading
+        tiles.clear()
         viewModelScope.launch {
             content = try {
                 open()
@@ -189,7 +201,7 @@ class ViewerViewModel(documentId: String, private val deps: ViewerDeps) : ViewMo
             DocKind.TEXT -> {
                 val (text, truncated) = withContext(deps.io) { readStart(file) }
                 attempt { deps.documents.indexText(item, text) }
-                Content.PlainText(text.lines(), truncated)
+                Content.PlainText(withContext(deps.io) { TextRows(text) }, truncated)
             }
             DocKind.IMAGE -> {
                 val document = ImagePageDocument.open(file)
@@ -207,7 +219,8 @@ class ViewerViewModel(documentId: String, private val deps: ViewerDeps) : ViewMo
             if (read < 0) break
             size += read
         }
-        String(buffer, 0, size).removePrefix("\uFEFF") to (file.length() > size)
+        val truncated = file.length() > size
+        decodeText(buffer, size, complete = !truncated) to truncated
     }
 
     private suspend fun openPdfFile(file: File): Content = try {
@@ -312,9 +325,7 @@ class ViewerViewModel(documentId: String, private val deps: ViewerDeps) : ViewMo
         searchJob = viewModelScope.launch {
             when (val shown = content) {
                 is Content.PlainText -> {
-                    val hits = withContext(deps.io) {
-                        shown.lines.indices.filter { shown.lines[it].contains(query, ignoreCase = true) }.map { Hit(it, emptyList()) }
-                    }
+                    val hits = withContext(deps.io) { shown.rows.find(query) }.map { Hit(it, emptyList()) }
                     search = Search(query, hits)
                 }
                 is Content.Pages -> findInPages(shown, query)

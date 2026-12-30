@@ -20,6 +20,7 @@ import com.dogscan.app.R
 import com.dogscan.app.Routes
 import com.dogscan.app.container
 import com.dogscan.app.data.DocItem
+import com.dogscan.app.ifOn
 import com.dogscan.app.scan.export.Exporter
 import com.dogscan.app.scan.export.MlKitTextReader
 import com.dogscan.app.scan.imaging.OpenCvImaging
@@ -30,6 +31,10 @@ private const val CAMERA = "scan/camera"
 private const val TWO_SHOTS = "scan/two"
 private const val PAGES = "scan/pages"
 private const val EXPORT = "scan/export"
+private const val CROP = "scan/crop/{page}/{shot}?fresh={fresh}"
+
+/** Routes of the screens with a dark background. */
+val DARK_SCREENS = setOf(CAMERA, TWO_SHOTS, CROP)
 
 /** Camera, crop, lighting, pages and export. [onFinish] gets the saved PDF, or null when the user left or saved images. */
 fun NavGraphBuilder.scanGraph(nav: NavController, onFinish: (DocItem?) -> Unit) =
@@ -48,33 +53,42 @@ fun NavGraphBuilder.scanGraph(nav: NavController, onFinish: (DocItem?) -> Unit) 
                 }
             }
 
-        screen(CAMERA) { vm, _ -> CameraRoute(vm, onTwoShots = { nav.navigate(TWO_SHOTS) }, onPages = { nav.navigate(PAGES) }, onClose = { onFinish(null) }) }
-        screen(TWO_SHOTS) { vm, _ -> TwoShotRoute(vm, onBack = { nav.popBackStack() }) }
-        screen("scan/crop/{page}/{shot}?fresh={fresh}") { vm, entry ->
+        screen(CAMERA) { vm, entry ->
+            CameraRoute(
+                vm, onTwoShots = { nav.ifOn(entry) { navigate(TWO_SHOTS) } }, onPages = { nav.ifOn(entry) { navigate(PAGES) } },
+                onClose = { onFinish(null) },
+            )
+        }
+        screen(TWO_SHOTS) { vm, entry -> TwoShotRoute(vm, onBack = { nav.ifOn(entry) { popBackStack() } }) }
+        screen(CROP) { vm, entry ->
             val pageId = entry.arguments?.getString("page").orEmpty()
             val shot = entry.arguments?.getInt("shot") ?: 0
             CropRoute(
                 vm, pageId, shot,
                 onBack = {
-                    // Going back from a picture just taken means taking it again.
-                    if (entry.arguments?.getBoolean("fresh") == true && shot == 0) vm.delete(pageId)
-                    nav.popBackStack()
+                    nav.ifOn(entry) {
+                        // Going back from a picture just taken means taking it again.
+                        if (entry.arguments?.getBoolean("fresh") == true && shot == 0) vm.delete(pageId)
+                        popBackStack()
+                    }
                 },
-                onNext = { lastShot -> nav.navigate(if (lastShot) "scan/light/$pageId" else "scan/crop/$pageId/${shot + 1}") },
+                onNext = { lastShot ->
+                    nav.ifOn(entry) { navigate(if (lastShot) "scan/light/$pageId" else "scan/crop/$pageId/${shot + 1}") }
+                },
             )
         }
         screen("scan/light/{page}") { vm, entry ->
-            LightRoute(vm, entry.arguments?.getString("page").orEmpty(), onBack = { nav.popBackStack() }, onDone = { nav.showPages() })
+            LightRoute(vm, entry.arguments?.getString("page").orEmpty(), onBack = { nav.ifOn(entry) { popBackStack() } }, onDone = { nav.showPages() })
         }
-        screen(PAGES) { vm, _ ->
+        screen(PAGES) { vm, entry ->
             PagesRoute(
                 vm,
                 onBack = { nav.popBackStack(CAMERA, inclusive = false) },
-                onOpen = { nav.navigate("scan/crop/$it/0") },
-                onExport = { nav.navigate(EXPORT) },
+                onOpen = { nav.ifOn(entry) { navigate("scan/crop/$it/0") } },
+                onExport = { nav.ifOn(entry) { navigate(EXPORT) } },
             )
         }
-        screen(EXPORT) { vm, _ -> ExportRoute(vm, onBack = { nav.popBackStack() }) }
+        screen(EXPORT) { vm, entry -> ExportRoute(vm, onBack = { nav.ifOn(entry) { popBackStack() } }) }
     }
 
 private fun arguments(route: String) = if (!route.startsWith("scan/crop")) emptyList() else listOf(

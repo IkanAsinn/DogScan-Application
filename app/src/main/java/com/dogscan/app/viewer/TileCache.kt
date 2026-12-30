@@ -73,6 +73,14 @@ class TileCache(
 
     operator fun get(key: TileKey): ImageBitmap? = cache[key]
 
+    /** Forgets everything, also which tiles could not be drawn. For when the document was opened again. */
+    fun clear() {
+        cache.evictAll()
+        failed.clear()
+        wanted = emptyList()
+        version++
+    }
+
     fun request(tiles: List<Tile>) {
         wanted = tiles
         signal.trySend(Unit)

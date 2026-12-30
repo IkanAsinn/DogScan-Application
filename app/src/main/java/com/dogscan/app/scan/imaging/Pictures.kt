@@ -3,9 +3,10 @@ package com.dogscan.app.scan.imaging
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
+import com.dogscan.app.data.uprightTurn
 import java.io.File
 import java.io.InputStream
+import kotlin.math.sqrt
 
 const val MAX_PHOTO_PIXELS = 13_000_000L
 
@@ -38,30 +39,40 @@ fun Bitmap.saveJpeg(out: File, quality: Int = 94) {
 
 /**
  * Stores any picture as an upright JPEG of at most [MAX_PHOTO_PIXELS], so that corners always refer
- * to the same pixels as what is shown. [open] is called up to three times.
+ * to the same pixels as what is shown. [open] is called up to four times.
  */
 fun importPhoto(open: () -> InputStream, out: File) {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     open().use { BitmapFactory.decodeStream(it, null, bounds) }
-    val orientation = runCatching {
-        open().use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
-    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-    var sample = 1
-    while (bounds.outWidth.toLong() * bounds.outHeight / (sample.toLong() * sample) > MAX_PHOTO_PIXELS) sample *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    val picture = checkNotNull(open().use { BitmapFactory.decodeStream(it, null, options) }) { "Not a picture" }
-    val (degrees, mirrored) = when (orientation) {
-        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0 to true
-        ExifInterface.ORIENTATION_ROTATE_180 -> 180 to false
-        ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180 to true
-        ExifInterface.ORIENTATION_TRANSPOSE -> 90 to true
-        ExifInterface.ORIENTATION_ROTATE_90 -> 90 to false
-        ExifInterface.ORIENTATION_TRANSVERSE -> 270 to true
-        ExifInterface.ORIENTATION_ROTATE_270 -> 270 to false
-        else -> 0 to false
-    }
+    val (degrees, mirrored) = uprightTurn(open())
+    val picture = decodeWithin(MAX_PHOTO_PIXELS, bounds, open)
     val upright = picture.turned(degrees, mirrored)
     if (upright !== picture) picture.recycle()
     upright.saveJpeg(out)
     upright.recycle()
+}
+
+/**
+ * Sampling only halves, which would leave a photo just over the limit with a quarter of its pixels. Such a photo is
+ * decoded larger and scaled down to [limit], as long as there is memory for it.
+ */
+private fun decodeWithin(limit: Long, bounds: BitmapFactory.Options, open: () -> InputStream): Bitmap {
+    val pixels = bounds.outWidth.toLong() * bounds.outHeight
+    var sample = 1
+    while (pixels / (sample.toLong() * sample) > limit) sample *= 2
+    fun decode(options: BitmapFactory.Options) = open().use { BitmapFactory.decodeStream(it, null, options) }
+    if (sample > 1 && pixels / (sample.toLong() * sample) < limit * 3 / 4) {
+        val larger = sample / 2
+        val side = maxOf(bounds.outWidth, bounds.outHeight)
+        try {
+            decode(BitmapFactory.Options().apply {
+                inSampleSize = larger
+                inDensity = side
+                inTargetDensity = (side * sqrt(limit.toDouble() * larger * larger / pixels)).toInt()
+            })?.let { return it }
+        } catch (_: OutOfMemoryError) {
+            // The smaller one below still makes a usable page.
+        }
+    }
+    return checkNotNull(decode(BitmapFactory.Options().apply { inSampleSize = sample })) { "Not a picture" }
 }

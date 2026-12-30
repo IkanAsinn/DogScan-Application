@@ -26,8 +26,8 @@ fun TextFileView(content: Content.PlainText, search: Search, modifier: Modifier 
     LaunchedEffect(current) { if (current != null) list.scrollToItem(current) }
     SelectionContainer(modifier) {
         LazyColumn(Modifier.fillMaxSize().background(Color.White), list, contentPadding = PaddingValues(16.dp)) {
-            itemsIndexed(content.lines) { index, line ->
-                Text(line, Modifier.fillMaxWidth().background(if (index == current) Color(0x66FFD12E) else Color.Transparent),
+            itemsIndexed(content.rows.list) { index, row ->
+                Text(row, Modifier.fillMaxWidth().background(if (index == current) Color(0x66FFD12E) else Color.Transparent),
                     style = MaterialTheme.typography.bodyLarge)
             }
             if (content.truncated) item { Text(stringResource(R.string.text_truncated), color = DogColors.Muted) }

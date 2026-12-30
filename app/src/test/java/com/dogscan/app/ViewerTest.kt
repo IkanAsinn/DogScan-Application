@@ -1,6 +1,8 @@
 package com.dogscan.app
 
 import android.content.Context
+import android.graphics.Rect
+import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
 import com.dogscan.app.data.DocKind
 import com.dogscan.app.data.kindOf
@@ -9,13 +11,19 @@ import com.dogscan.app.viewer.Content
 import com.dogscan.app.viewer.PageLayout
 import com.dogscan.app.viewer.PageSize
 import com.dogscan.app.viewer.PdfText
+import com.dogscan.app.viewer.TextRows
+import com.dogscan.app.viewer.Tile
+import com.dogscan.app.viewer.TileKey
 import com.dogscan.app.viewer.ViewerDeps
 import com.dogscan.app.viewer.ViewerViewModel
 import com.dogscan.app.viewer.Viewport
 import com.dogscan.app.viewer.columnName
+import com.dogscan.app.viewer.decodeText
 import com.dogscan.app.viewer.indexAt
 import com.dogscan.app.viewer.readPptxNotes
 import com.dogscan.app.viewer.readingHtml
+import com.dogscan.office.OfficeException
+import com.dogscan.office.SheetDocument
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -26,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -149,6 +158,60 @@ class ViewerTest {
         model.load("right")
         ShadowLooper.idleMainLooper()
         assertTrue(model.content is Content.Pages)
+    }
+
+    @Test fun `text files are read whatever their encoding`() {
+        fun decoded(bytes: ByteArray, complete: Boolean = true) = decodeText(bytes, bytes.size, complete)
+        val bom = "\uFEFF"
+
+        assertEquals("Café 漢", decoded("Café 漢".toByteArray()))
+        assertEquals("Café", decoded((bom + "Café").toByteArray()))
+        assertEquals("Café 漢", decoded((bom + "Café 漢").toByteArray(Charsets.UTF_16LE)))
+        assertEquals("Café 漢", decoded((bom + "Café 漢").toByteArray(Charsets.UTF_16BE)))
+        assertEquals("Café €5", decoded("Café €5".toByteArray(charset("windows-1252"))))
+        // Cut in the middle of the last character.
+        assertEquals("Café ", decoded("Café 漢".toByteArray().dropLast(1).toByteArray(), complete = false))
+        assertEquals("", decoded(ByteArray(0)))
+    }
+
+    @Test fun `long lines are cut but still searched as one`() {
+        val long = "x".repeat(1998) + "needle" + "y".repeat(3000)
+        val rows = TextRows("first\n$long\nlast needle")
+
+        assertEquals("first\n$long\nlast needle".replace("\n", ""), rows.list.joinToString(""))
+        assertTrue(rows.list.all { it.length <= 2000 })
+        assertEquals(listOf(1, rows.list.lastIndex), rows.find("NEEDLE"))
+        // Not across real line ends.
+        assertTrue(rows.find("ylast").isEmpty())
+        assertEquals(listOf("a", "", "b"), TextRows("a\n\nb").list)
+        assertTrue(TextRows("\uD83D\uDC36".repeat(1500).drop(1)).list.first().length < 2000)
+    }
+
+    @Test fun `a workbook that stops the engine can be opened again`() {
+        val sheets = FakeSheets()
+        var broken = true
+        val office = FakeOffice(object : SheetDocument by sheets {
+            override suspend fun render(sheet: Int, area: Rect, width: Int, height: Int) =
+                if (broken) throw OfficeException(OfficeException.Reason.CRASHED, "stopped") else sheets.render(sheet, area, width, height)
+        })
+        val file = File(context.cacheDir, "a.xlsx").apply { writeText("book") }
+        val deps = ViewerDeps(FakeRepository(file, listOf(item("a.xlsx", DocKind.EXCEL))), office, context.cacheDir,
+            CoroutineScope(Dispatchers.Unconfined), io = Dispatchers.Unconfined)
+        val model = ViewerViewModel("a.xlsx", deps)
+        ShadowLooper.idleMainLooper()
+        val tile = Tile(TileKey(0, 1f, 0, 0), RectF(0f, 0f, 100f, 100f), 10, 10)
+        assertTrue(model.content is Content.Sheets)
+
+        model.tiles.request(listOf(tile))
+        ShadowLooper.idleMainLooper()
+        assertEquals(Content.Failed(R.string.error_crashed, canRetry = true), model.content)
+
+        broken = false
+        model.load()
+        ShadowLooper.idleMainLooper()
+        model.tiles.request(listOf(tile))
+        ShadowLooper.idleMainLooper()
+        assertNotNull(model.tiles[tile.key])
     }
 
     @Test fun `a missing file is reported`() {

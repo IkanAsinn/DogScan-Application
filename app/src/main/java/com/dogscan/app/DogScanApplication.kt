@@ -6,6 +6,7 @@ import com.dogscan.app.data.DocumentRepository
 import com.dogscan.app.data.LocalDocumentRepository
 import com.dogscan.office.LibreOfficeEngine
 import com.dogscan.office.OfficeEngine
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,6 +16,11 @@ class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val documents: DocumentRepository by lazy { LocalDocumentRepository(context, scope) }
     val office: OfficeEngine by lazy { LibreOfficeEngine(context) }
+
+    init {
+        // Unlocked copies of protected files, left behind when the app was killed. The ":office" process never gets here.
+        for (name in listOf("protected", "office")) File(context.cacheDir, name).deleteRecursively()
+    }
 }
 
 class DogScanApplication : Application() {

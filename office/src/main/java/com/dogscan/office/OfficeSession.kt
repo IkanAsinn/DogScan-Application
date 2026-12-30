@@ -40,7 +40,7 @@ internal class OfficeSession(private val context: Context) {
     fun handle(call: Int, args: Bundle): Bundle = Bundle().apply {
         when (call) {
             Call.CONVERT -> convert(args)
-            Call.OPEN_SHEETS -> openSheets(args, this)
+            Call.OPEN_SHEETS -> openSheets(args)
             Call.RENDER -> putParcelable(Key.BITMAP, render(args))
             Call.CELL -> cell(args, this)
             Call.CLOSE_SHEETS -> closeSheets()
@@ -73,20 +73,21 @@ internal class OfficeSession(private val context: Context) {
         throw OfficeException(reason, "Could not open the file: ${office.error}")
     }
 
-    private fun openSheets(args: Bundle, result: Bundle) {
+    private fun openSheets(args: Bundle) {
         closeSheets()
         val document = load(args)
         sheets = document
         document.initializeForRendering()
         document.setMessageCallback { type, payload -> messages.offer(type to payload) }
-        val count = document.parts
-        result.putStringArray(Key.NAMES, Array(count) { document.getPartName(it) })
-        for (sheet in 0 until count) {
+        val sheets = List(document.parts) { sheet ->
             document.part = sheet
             val geometry = JSONObject(document.getCommandValues(GEOMETRY))
-            result.putIntArray(Key.COLUMNS + sheet, edges(geometry.getJSONObject("columns"), document.documentWidth))
-            result.putIntArray(Key.ROWS + sheet, edges(geometry.getJSONObject("rows"), document.documentHeight))
+            fun edges(axis: String, end: Long): IntArray = geometry.getJSONObject(axis).run {
+                edges(optString("sizes"), optString("hidden"), optString("filtered"), end)
+            }
+            Sheet(document.getPartName(sheet), edges("columns", document.documentWidth), edges("rows", document.documentHeight))
         }
+        writeSheets(sheets, File(args.getString(Key.TARGET)!!))
     }
 
     private fun closeSheets() {
@@ -167,36 +168,5 @@ internal class OfficeSession(private val context: Context) {
 
     companion object {
         const val GEOMETRY = ".uno:SheetGeometryData?columns=true&rows=true&sizes=true&hidden=true&filtered=true"
-
-        /**
-         * LibreOffice packs equal neighbours together: sizes "1280:3 900:1023" means that columns 0 to 3 are 1280 wide
-         * and those up to 1023 are 900. Hidden "0:4 1:6 0:1023" hides 5 and 6.
-         */
-        internal fun edges(axis: JSONObject, end: Long): IntArray {
-            val sizes = spans(axis.optString("sizes"))
-            val hidden = spans(axis.optString("hidden")) + spans(axis.optString("filtered"))
-            val result = ArrayList<Int>()
-            var edge = 0L
-            var index = 0
-            for ((_, last, size) in sizes) {
-                while (index <= last && edge < end) {
-                    if (hidden.none { it.value == 1 && index > it.before && index <= it.last }) edge += size
-                    result += edge.toInt()
-                    index++
-                }
-            }
-            return result.toIntArray()
-        }
-
-        /** [value] holds for the indexes after [before] up to and including [last]. */
-        private data class Span(val before: Int, val last: Int, val value: Int)
-
-        private fun spans(text: String): List<Span> {
-            var before = -1
-            return text.trim().split(' ').filter { ':' in it }.map { part ->
-                val (value, last) = part.split(':').map(String::toInt)
-                Span(before, last, value).also { before = last }
-            }
-        }
     }
 }

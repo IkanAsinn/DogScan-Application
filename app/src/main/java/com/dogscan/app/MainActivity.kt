@@ -1,14 +1,17 @@
 package com.dogscan.app
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.dogscan.app.ui.DogScanTheme
 
@@ -18,8 +21,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always light, whatever the phone is set to. DogScanApp changes the icons for its dark screens.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) take(intent)
+        else incoming = BundleCompat.getParcelable(savedInstanceState, INCOMING, Uri::class.java)
         setContent { DogScanTheme { DogScanApp(incoming, onIncomingOpened = { incoming = null }) } }
     }
 
@@ -28,7 +34,17 @@ class MainActivity : ComponentActivity() {
         take(intent)
     }
 
+    /** A file that is still being opened when the screen turns is opened again. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelable(INCOMING, incoming)
+    }
+
     private fun take(intent: Intent) {
         if (intent.action == Intent.ACTION_VIEW) incoming = intent.data
+    }
+
+    private companion object {
+        const val INCOMING = "incoming"
     }
 }

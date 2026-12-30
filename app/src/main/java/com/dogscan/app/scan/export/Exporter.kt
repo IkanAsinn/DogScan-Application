@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.dogscan.app.data.newShareFolder
 import java.io.File
 import kotlinx.serialization.Serializable
 
@@ -27,9 +28,9 @@ data class ExportOptions(
 
 /** Turns rendered pages into files. [pictures] renders lazily, one page at a time. All calls block. */
 class Exporter(private val context: Context, private val reader: TextReader) {
-    /** Builds the PDF or ZIP in the cache. Returns the file and the recognized text. */
-    fun document(options: ExportOptions, pictures: Sequence<File>, count: Int): Pair<File, String> {
-        val out = File(emptyShareFolder(), "${options.name}.${options.format.extension}")
+    /** Builds the PDF or ZIP in [folder]. Returns the file and the recognized text. */
+    fun document(options: ExportOptions, pictures: Sequence<File>, count: Int, folder: File): Pair<File, String> {
+        val out = File(folder, "${options.name}.${options.format.extension}")
         var text = ""
         if (options.format == ExportOptions.Format.PDF) {
             text = writePdf(pictures, options.pageSize, out, reader.takeIf { options.searchable })
@@ -81,12 +82,10 @@ class Exporter(private val context: Context, private val reader: TextReader) {
         temp.delete()
     }
 
-    fun shareImages(options: ExportOptions, pictures: Sequence<File>, count: Int): List<File> {
-        val folder = emptyShareFolder()
-        return pictures.mapIndexed { index, picture ->
+    fun shareImages(options: ExportOptions, pictures: Sequence<File>, count: Int, folder: File): List<File> =
+        pictures.mapIndexed { index, picture ->
             File(folder, imageName(options.name, options.imageType, index, count)).also { writeImage(picture, options.imageType, it) }
         }.toList()
-    }
 
     fun shareIntent(files: List<File>, mime: String): Intent {
         val uris = ArrayList(files.map { FileProvider.getUriForFile(context, "${context.packageName}.files", it) })
@@ -98,7 +97,10 @@ class Exporter(private val context: Context, private val reader: TextReader) {
         return Intent.createChooser(send, null)
     }
 
-    private fun emptyShareFolder() = File(context.cacheDir, "shared").apply {
+    fun shareFolder() = newShareFolder(context)
+
+    /** For a file that is copied to the place the user chose. */
+    fun saveFolder() = File(context.cacheDir, "export").apply {
         deleteRecursively()
         mkdirs()
     }

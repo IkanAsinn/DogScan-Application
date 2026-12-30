@@ -9,6 +9,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,7 @@ class LocalDocumentRepository(
     private val indexDir = File(context.filesDir, "index")
     private val localDir = File(context.cacheDir, "local")
     private val lock = Mutex()
+    private val copying = ConcurrentHashMap<String, Mutex>()
 
     private val items = MutableStateFlow(load())
     override val recent: StateFlow<List<DocItem>> = items.asStateFlow()
@@ -146,10 +148,14 @@ class LocalDocumentRepository(
         val meta = metadata(uri)
         val dir = File(localDir, item.id)
         val target = File(dir, "${meta.size}-${meta.modified}/${safe(item.name)}")
-        // Without a modification time a changed file cannot be told apart, so it is copied again.
-        if (meta.modified == 0L || !target.isFile) {
-            dir.deleteRecursively()
-            copyTo(uri, target)
+        // The library and the viewer may ask for the same file at once.
+        copying.getOrPut(item.id) { Mutex() }.withLock {
+            // Without a modification time a changed file cannot be told apart, so it is copied again.
+            if (meta.modified == 0L || !target.isFile) {
+                // Replaces the old copy in one step, so whoever still reads that one is not disturbed.
+                copyTo(uri, target)
+                dir.listFiles()?.forEach { if (it != target.parentFile) it.deleteRecursively() }
+            }
         }
         target
     }

@@ -49,14 +49,19 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
     override suspend fun convertToHtml(source: File, target: File, password: String?) = convert(source, target, "html", password)
 
     override suspend fun openSheets(source: File, password: String?): SheetDocument = mutex.withLock {
-        withPlainName(source) { file ->
-            openSheets = null
-            val result = call(Call.OPEN_SHEETS, slow = true) { putString(Key.SOURCE, file.path); putString(Key.PASSWORD, password) }
-            val sheets = result.getStringArray(Key.NAMES).orEmpty().mapIndexed { i, name ->
-                Sheet(name, result.getIntArray(Key.COLUMNS + i)!!, result.getIntArray(Key.ROWS + i)!!)
-            }
-            Sheets(sheets).also { openSheets = it }
+        Sheets(loadSheets(source, password), source, password).also { openSheets = it }
+    }
+
+    private suspend fun loadSheets(source: File, password: String?): List<Sheet> = withPlainName(source) { file ->
+        openSheets = null
+        // The edges of every row can be more than one call may carry, so they come in a file.
+        val geometry = File(file.parentFile, "geometry")
+        call(Call.OPEN_SHEETS, slow = true) {
+            putString(Key.SOURCE, file.path)
+            putString(Key.PASSWORD, password)
+            putString(Key.TARGET, geometry.path)
         }
+        withContext(Dispatchers.IO) { readSheets(geometry) }
     }
 
     private suspend fun convert(source: File, target: File, format: String, password: String?) = mutex.withLock {
@@ -166,7 +171,11 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
         openSheets = null
     }
 
-    private inner class Sheets(override val sheets: List<Sheet>) : SheetDocument {
+    private inner class Sheets(
+        override val sheets: List<Sheet>, private val source: File, private val password: String?,
+    ) : SheetDocument {
+        private var closed = false
+
         override suspend fun render(sheet: Int, area: Rect, width: Int, height: Int): Bitmap = whenOpen {
             val result = call(Call.RENDER) {
                 putInt(Key.SHEET, sheet)
@@ -192,14 +201,25 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
         }
 
         override suspend fun close() = mutex.withLock {
+            closed = true
             if (openSheets === this) {
                 openSheets = null
                 call(Call.CLOSE_SHEETS) {}
             }
         }
 
+        /** Opens the workbook again when another file took its place or LibreOffice was stopped, but only once per call. */
         private suspend fun <T> whenOpen(block: suspend () -> T): T = mutex.withLock {
-            if (openSheets !== this) throw OfficeException(Reason.CRASHED, "The workbook is no longer open")
+            check(!closed) { "The workbook is closed" }
+            if (openSheets === this) {
+                try {
+                    return@withLock block()
+                } catch (e: OfficeException) {
+                    if (e.reason != Reason.CRASHED) throw e
+                }
+            }
+            loadSheets(source, password)
+            openSheets = this
             block()
         }
     }

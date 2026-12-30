@@ -14,6 +14,7 @@ import com.dogscan.app.scan.export.TextReader
 import com.dogscan.app.scan.export.writePdf
 import com.dogscan.app.scan.export.writeZip
 import com.dogscan.app.scan.imaging.IdCardSheet
+import com.dogscan.app.scan.imaging.MAX_PHOTO_PIXELS
 import com.dogscan.app.scan.imaging.importPhoto
 import com.dogscan.app.scan.imaging.saveJpeg
 import com.dogscan.app.scan.imaging.sizeOf
@@ -25,11 +26,14 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import java.util.zip.ZipFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,15 +63,14 @@ class FlowTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun model(state: SavedStateHandle = SavedStateHandle()) = ScanViewModel(
-        state, SessionStore(File(temp.root, "scans")), imaging, Exporter(context, reader), documents, Dispatchers.Unconfined,
-    )
+    private fun model(state: SavedStateHandle = SavedStateHandle(), worker: CoroutineDispatcher = Dispatchers.Unconfined) =
+        ScanViewModel(state, SessionStore(File(temp.root, "scans")), imaging, Exporter(context, reader), documents, worker)
 
     private fun ScanViewModel.capture(mode: ScanMode) =
         captureFile().also { Samples.photo().saveJpeg(it) }.let { captured(it, mode) }
 
     private fun pictures(count: Int) = (0 until count).map { index ->
-        temp.newFile("page$index.jpg").also { Samples.page().saveJpeg(it) }
+        File(temp.newFolder(), "page$index.jpg").also { Samples.page().saveJpeg(it) }
     }
 
     @Test fun singleCaptureFindsThePageAndAsksToCrop() {
@@ -128,6 +131,57 @@ class FlowTest {
         assertEquals(1, fresh.session.value.pages.size)
         fresh.discard()
         assertNull(model().unfinished)
+    }
+
+    @Test fun aPhotoStillBeingTakenInIsNotLost() {
+        val worker = StandardTestDispatcher()
+        val vm = model(worker = worker)
+        vm.capture(ScanMode.BATCH)
+        assertTrue(vm.session.value.pages.isEmpty())
+        assertTrue(vm.hasWork)
+
+        vm.keepForLater()
+        assertNull(vm.step)
+        worker.scheduler.advanceUntilIdle()
+
+        assertEquals(Step.Finish(null), vm.step)
+        assertEquals(1, model().unfinished!!.pages.size)
+    }
+
+    @Test fun exportWaitsForPhotosStillBeingTakenIn() {
+        val worker = StandardTestDispatcher()
+        val vm = model(worker = worker)
+        repeat(3) { vm.capture(ScanMode.BATCH) }
+        val target = File(temp.root, "all.pdf")
+
+        vm.save(Uri.fromFile(target))
+        worker.scheduler.advanceUntilIdle()
+
+        PDDocument.load(target).use { assertEquals(3, it.numberOfPages) }
+    }
+
+    @Test fun aDiscardedScanStaysGoneWhenAPhotoArrivesLater() {
+        val vm = model()
+        val (first, second) = pictures(2)
+
+        val leaving = {
+            vm.discard()
+            first.inputStream()
+        }
+        vm.import(listOf(leaving, second::inputStream), ScanMode.BATCH)
+
+        assertTrue(vm.session.value.pages.isEmpty())
+        assertNull(model().unfinished)
+    }
+
+    @Test fun theFrontOfACardIsKeptForLater() {
+        val vm = model()
+        vm.capture(ScanMode.ID_CARD)
+        assertTrue(vm.hasWork)
+
+        vm.keepForLater()
+
+        assertEquals(1, model().unfinished!!.pages.single().shots.size)
     }
 
     @Test fun savingThePdfRecordsItAndDeletesTheScan() {
@@ -195,9 +249,20 @@ class FlowTest {
         }
     }
 
-    @Test fun shareBuildsAFileInTheSharedCache() {
-        val (file, _) = Exporter(context, reader).document(ExportOptions("Scan"), pictures(1).asSequence(), 1)
-        assertEquals(File(context.cacheDir, "shared/Scan.pdf"), file)
+    @Test fun aShareLeavesTheOneBeforeAlone() {
+        val exporter = Exporter(context, reader)
+        val (first, second) = List(2) {
+            exporter.document(ExportOptions("Scan"), pictures(1).asSequence(), 1, exporter.shareFolder()).first
+        }
+        assertEquals(File(context.cacheDir, "shared"), first.parentFile!!.parentFile)
+        assertTrue(first.exists() && second.exists())
+
+        first.parentFile!!.setLastModified(1)
+        exporter.saveFolder()
+        assertTrue(second.exists())
+        exporter.shareFolder()
+        assertFalse(first.exists())
+        assertTrue(second.exists())
     }
 
     @Test fun importedPhotoIsStoredUpright() {
@@ -212,6 +277,18 @@ class FlowTest {
         importPhoto(source::inputStream, out)
 
         assertEquals(300 to 400, sizeOf(out))
+    }
+
+    @Test fun aPhotoJustOverTheLimitKeepsItsDetail() {
+        val source = temp.newFile("large.jpg")
+        Samples.photo(3600, 4800).saveJpeg(source)
+        val out = temp.newFile("limited.jpg")
+
+        importPhoto(source::inputStream, out)
+
+        val (width, height) = sizeOf(out)
+        assertEquals(.75f, width.toFloat() / height, .01f)
+        assertTrue(width.toLong() * height in MAX_PHOTO_PIXELS * 9 / 10..MAX_PHOTO_PIXELS)
     }
 
     @Test fun cardsAreRealSizeOnA4() {

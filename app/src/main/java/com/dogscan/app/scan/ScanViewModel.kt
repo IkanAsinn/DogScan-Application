@@ -34,9 +34,13 @@ import java.io.InputStream
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -111,6 +115,12 @@ class ScanViewModel(
 
     private var removed: Pair<Int, Page>? = null
 
+    /** Photos on their way into the scan. */
+    private val imports = mutableSetOf<Job>()
+
+    /** True when leaving would lose something, also when it is not a page yet. */
+    val hasWork get() = current.value.pages.isNotEmpty() || imports.isNotEmpty() || frontPhoto != null
+
     init {
         state["session"] = current.value.id
     }
@@ -139,8 +149,22 @@ class ScanViewModel(
     }
 
     fun discard() {
+        // A photo that arrives later must not bring the scan back.
+        imports.toList().forEach { it.cancel() }
+        frontPhoto = null
         store.delete(current.value.id)
         current.value = ScanSession(current.value.id)
+    }
+
+    /** Leaves the scan on the phone, to be continued later. */
+    fun keepForLater() = viewModelScope.launch {
+        busy = true
+        imports.toList().joinAll()
+        // Only pages are kept, so the front of a card without its back becomes one.
+        frontPhoto?.let { front -> change { it.add(Page(newId(), listOf(Shot(front)), look = Look.COLOR)) } }
+        frontPhoto = null
+        busy = false
+        step = Step.Finish(null)
     }
 
     private fun change(edit: (ScanSession) -> ScanSession) {
@@ -177,13 +201,21 @@ class ScanViewModel(
         return photo.name
     }
 
-    fun captured(raw: File, taken: ScanMode) = viewModelScope.launch {
+    private fun takeIn(block: suspend CoroutineScope.() -> Unit): Job {
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY, block = block)
+        imports += job
+        job.invokeOnCompletion { imports -= job }
+        job.start()
+        return job
+    }
+
+    fun captured(raw: File, taken: ScanMode) = takeIn {
         // Batch and book keep the camera free; their pictures are taken in behind it.
         val waits = taken == ScanMode.SINGLE || taken == ScanMode.ID_CARD
         if (waits) busy = true
         val photo = work { import { raw.inputStream() }.also { raw.delete() } }
         if (waits) busy = false
-        if (photo == null) return@launch
+        if (photo == null) return@takeIn
         when (taken) {
             ScanMode.SINGLE -> add(listOf(Page(newId(), listOf(Shot(photo)))), crop = true)
             ScanMode.BATCH -> add(listOf(Page(newId(), listOf(Shot(photo)))))
@@ -199,7 +231,7 @@ class ScanViewModel(
         }
     }
 
-    fun import(sources: List<() -> InputStream>, taken: ScanMode) = viewModelScope.launch {
+    fun import(sources: List<() -> InputStream>, taken: ScanMode) = takeIn {
         busy = true
         val photos = sources.mapNotNull { open -> work { import(open) } }
         busy = false
@@ -212,7 +244,7 @@ class ScanViewModel(
             }
             else -> photos.map { Page(newId(), listOf(Shot(it))) }
         }
-        if (pages.isEmpty()) return@launch
+        if (pages.isEmpty()) return@takeIn
         add(pages)
         step = if (pages.size == 1) Step.Crop(pages.first().id, fresh = true) else Step.Pages
     }
@@ -332,7 +364,7 @@ class ScanViewModel(
             exporter.saveToGallery(options, rendered(pages), pages.size)
             Saved(null, "")
         } else {
-            val (file, text) = exporter.document(options, rendered(pages), pages.size)
+            val (file, text) = exporter.document(options, rendered(pages), pages.size, exporter.saveFolder())
             exporter.copyTo(file, checkNotNull(target))
             file.delete()
             Saved(target.takeIf { options.format == ExportOptions.Format.PDF }, text)
@@ -341,9 +373,9 @@ class ScanViewModel(
 
     fun share() = export { options, pages ->
         val intent = if (options.format == ExportOptions.Format.IMAGES) {
-            exporter.shareIntent(exporter.shareImages(options, rendered(pages), pages.size), options.imageType.mime)
+            exporter.shareIntent(exporter.shareImages(options, rendered(pages), pages.size, exporter.shareFolder()), options.imageType.mime)
         } else {
-            exporter.shareIntent(listOf(exporter.document(options, rendered(pages), pages.size).first), options.format.mime)
+            exporter.shareIntent(listOf(exporter.document(options, rendered(pages), pages.size, exporter.shareFolder()).first), options.format.mime)
         }
         Saved(null, "", intent)
     }
@@ -353,6 +385,7 @@ class ScanViewModel(
     private fun export(job: (ExportOptions, List<Page>) -> Saved) = viewModelScope.launch {
         if (busy) return@launch
         busy = true
+        imports.toList().joinAll()
         val chosen = options.let { it.copy(name = safeName(it.name, "Scan ${LocalDate.now()}")) }
         current.value.pages.forEach { prepare(it.id) }
         val pages = current.value.pages
