@@ -200,7 +200,7 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
             // A merged area comes as "A1:F1"; like Excel, only its first cell is named.
             val address = result.getString(Key.ADDRESS)?.substringBefore(':') ?: (columnName(column) + (row + 1))
             val (c, r) = cellIndex(address) ?: (column to row)
-            Cell(address, c, r, result.getString(Key.CONTENT).orEmpty())
+            Cell(address, c, r, withoutTextMark(result.getString(Key.CONTENT).orEmpty()))
         }
 
         override suspend fun close() = mutex.withLock {
@@ -234,6 +234,11 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
         private const val IDLE_MS = 120_000L
     }
 }
+
+/** LibreOffice puts an apostrophe before a text that looks like a number or date. Excel does not show it. */
+internal fun withoutTextMark(content: String) = if (TEXT_MARK.matches(content)) content.drop(1) else content
+
+private val TEXT_MARK = Regex("'[-+0-9.,/:% ]*[0-9][-+0-9.,/:% ]*")
 
 /** "D8" is column 3, row 7. */
 internal fun cellIndex(address: String): Pair<Int, Int>? {

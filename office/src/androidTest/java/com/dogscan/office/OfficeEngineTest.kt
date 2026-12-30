@@ -72,14 +72,14 @@ class OfficeEngineTest {
 
     @Test
     fun textTablesOpenAsWorkbooks() {
-        fun cells(name: String, text: String): List<String> {
+        fun cells(name: String, text: String, columns: Int = 2): List<String> {
             val file = File(context.cacheDir, name).apply { writeText(text) }
             val book = timed(name) { engine.openSheets(file) }
             val sheet = book.sheets.single()
             assertEquals(name.substringBefore('.'), sheet.name)
             return runBlocking {
-                sheet.rows.indices.flatMap { row ->
-                    sheet.columns.indices.map { book.cellAt(0, sheet.columns[it] - 60, sheet.rows[row] - 60).content }
+                (0 until text.trim().lines().size).flatMap { row ->
+                    (0 until columns).map { book.cellAt(0, sheet.columns[it] - 60, sheet.rows[row] - 60).content }
                 }.also { book.close() }
             }
         }
