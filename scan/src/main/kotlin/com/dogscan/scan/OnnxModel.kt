@@ -14,7 +14,7 @@ internal class OnnxModel(private val file: File) : Closeable {
     private var session: OrtSession? = null
 
     fun run(input: FloatArray, vararg shape: Long): Tensor {
-        val env = OrtEnvironment.getEnvironment()
+        val env = OrtEnvironment.getEnvironment().apply { setTelemetry(false) }
         val session = session ?: OrtSession.SessionOptions().use { options ->
             options.setIntraOpNumThreads(THREADS)
             env.createSession(file.path, options)
