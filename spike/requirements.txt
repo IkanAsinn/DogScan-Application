@@ -1,0 +1,11 @@
+opencv-contrib-python-headless
+numpy
+onnx
+onnxruntime
+pytesseract
+rapidfuzz
+img2pdf
+pymupdf
+fsspec
+aiohttp
+pyarrow
