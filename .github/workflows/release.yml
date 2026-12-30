@@ -1,0 +1,100 @@
+name: Release
+
+# Run it from the Actions tab on main: it tags v<versionName> and publishes the release.
+# Pushing a v* tag, or publishing a release on GitHub, works too.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve the version
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          if [ -z "$version" ]; then echo "::error::No versionName in app/build.gradle.kts"; exit 1; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Run this workflow on main, not on $GITHUB_REF_NAME"
+              exit 1
+            fi
+            tags=$(git ls-remote --tags origin "refs/tags/v$version")   # a network error must stop here
+            if [ -n "$tags" ]; then
+              echo "::error::v$version is already released. Raise versionCode and versionName first."
+              exit 1
+            fi
+          elif [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # LibreOffice for Android, about 90 MB. The build checks its SHA-256.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/dogscan-office
+          key: dogscan-office-${{ hashFiles('office/build.gradle.kts') }}
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon :scan:test :office:testDebugUnitTest :app:testDebugUnitTest
+
+      - name: Build signed APK and AAB
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is missing"; exit 1; fi
+          done
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -di > "$KEYSTORE_FILE"
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
+
+      - name: Verify the signature
+        run: |
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/DogScan-$VERSION.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/DogScan-$VERSION.aab"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          certs=$("$apksigner" verify --print-certs "dist/DogScan-$VERSION.apk")
+          if grep -q "CN=Android Debug" <<< "$certs"; then
+            echo "::error::APK is signed with the debug key"
+            exit 1
+          fi
+          grep "SHA-256" <<< "$certs"
+          (cd dist && sha256sum DogScan-* > SHA256SUMS.txt)
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          # The release already exists when it was made, or saved as a draft, on the GitHub Releases page.
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2> /dev/null || true)
+          if [ "$draft" = false ] && [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "::error::$tag is already published, its files are left alone"
+            exit 1
+          elif [ -n "$draft" ]; then
+            gh release upload "$tag" dist/* --clobber
+            if [ "$draft" = true ]; then gh release edit "$tag" --draft=false --target "$GITHUB_SHA"; fi
+          else
+            gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "DogScan $VERSION" --generate-notes
+          fi

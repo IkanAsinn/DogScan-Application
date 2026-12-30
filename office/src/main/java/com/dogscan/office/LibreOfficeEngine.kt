@@ -18,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -87,7 +88,7 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
             }
             return block(copy)
         } finally {
-            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { folder.deleteRecursively() }
+            withContext(NonCancellable + Dispatchers.IO) { folder.deleteRecursively() }
         }
     }
 
@@ -133,7 +134,11 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
 
     private fun stop(binder: IBinder) {
         val data = Parcel.obtain()
-        runCatching { binder.transact(Call.STOP, data, null, IBinder.FLAG_ONEWAY) }
+        try {
+            binder.transact(Call.STOP, data, null, IBinder.FLAG_ONEWAY)
+        } catch (_: DeadObjectException) {
+            // Stopped already.
+        }
         data.recycle()
         disconnect()
     }
@@ -152,7 +157,11 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
     }
 
     private fun disconnect() {
-        connection?.let { runCatching { context.unbindService(it) } }
+        try {
+            connection?.let(context::unbindService)
+        } catch (_: IllegalArgumentException) {
+            // Was never bound.
+        }
         connection = null
         openSheets = null
     }
@@ -176,7 +185,10 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
                 putInt(Key.X, x)
                 putInt(Key.Y, y)
             }
-            Cell(result.getString(Key.ADDRESS) ?: (columnName(column) + (row + 1)), column, row, result.getString(Key.CONTENT).orEmpty())
+            // A merged area comes as "A1:F1"; like Excel, only its first cell is named.
+            val address = result.getString(Key.ADDRESS)?.substringBefore(':') ?: (columnName(column) + (row + 1))
+            val (c, r) = cellIndex(address) ?: (column to row)
+            Cell(address, c, r, result.getString(Key.CONTENT).orEmpty())
         }
 
         override suspend fun close() = mutex.withLock {
@@ -195,6 +207,13 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
     companion object {
         private const val IDLE_MS = 120_000L
     }
+}
+
+/** "D8" is column 3, row 7. */
+internal fun cellIndex(address: String): Pair<Int, Int>? {
+    val match = Regex("([A-Z]+)([0-9]+)").matchEntire(address) ?: return null
+    val (letters, digits) = match.destructured
+    return letters.fold(0) { n, c -> n * 26 + (c - 'A' + 1) } - 1 to digits.toInt() - 1
 }
 
 /** 0 is A, 26 is AA. */

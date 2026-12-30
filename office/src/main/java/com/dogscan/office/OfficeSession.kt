@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log
 import com.dogscan.office.OfficeException.Reason
 import java.io.File
 import java.nio.ByteBuffer
@@ -53,7 +52,7 @@ internal class OfficeSession(private val context: Context) {
         val target = File(args.getString(Key.TARGET)!!)
         val document = load(args)
         try {
-            document.saveAs(target.url, args.getString(Key.FORMAT)!!, null)
+            document.saveAs(target.url, args.getString(Key.FORMAT)!!, "")
         } finally {
             document.destroy()
         }
@@ -84,7 +83,6 @@ internal class OfficeSession(private val context: Context) {
         for (sheet in 0 until count) {
             document.part = sheet
             val geometry = JSONObject(document.getCommandValues(GEOMETRY))
-            Log.d("OfficeSession", "sheet $sheet ${document.documentWidth} x ${document.documentHeight}")
             result.putIntArray(Key.COLUMNS + sheet, edges(geometry.getJSONObject("columns"), document.documentWidth))
             result.putIntArray(Key.ROWS + sheet, edges(geometry.getJSONObject("rows"), document.documentHeight))
         }
@@ -110,24 +108,32 @@ internal class OfficeSession(private val context: Context) {
         return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(buffer) }
     }
 
-    /** LibreOffice only tells the address and formula of a cell after a click on it. */
+    /** LibreOffice tells the address and formula of a cell only when a click moves the cell cursor. */
     private fun cell(args: Bundle, result: Bundle) {
         val document = openDocument()
         show(document, args.getInt(Key.SHEET))
         val x = args.getInt(Key.X)
         val y = args.getInt(Key.Y)
+        if (click(document, x, y, result, 400)) return
+        // Nothing moved: the cell was already selected. Go somewhere else and come back.
+        click(document, document.documentWidth.toInt() + 300, document.documentHeight.toInt() + 300, Bundle(), 1000)
+        result.clear()
+        click(document, x, y, result, 1000)
+    }
+
+    private fun click(document: Document, x: Int, y: Int, result: Bundle, timeoutMs: Long): Boolean {
         messages.clear()
         document.postMouseEvent(Document.MOUSE_EVENT_BUTTON_DOWN, x, y, 1, Document.MOUSE_BUTTON_LEFT, 0)
         document.postMouseEvent(Document.MOUSE_EVENT_BUTTON_UP, x, y, 1, Document.MOUSE_BUTTON_LEFT, 0)
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(1500)
-        while (result.getString(Key.ADDRESS) == null || result.getString(Key.CONTENT) == null) {
-            val (type, payload) = messages.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) ?: break
-            Log.d("OfficeSession", "message $type $payload")
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        while (!result.containsKey(Key.ADDRESS) || !result.containsKey(Key.CONTENT)) {
+            val (type, payload) = messages.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) ?: return false
             when (type) {
                 Document.CALLBACK_CELL_ADDRESS -> result.putString(Key.ADDRESS, payload)
                 Document.CALLBACK_CELL_FORMULA -> result.putString(Key.CONTENT, payload)
             }
         }
+        return true
     }
 
     private fun show(document: Document, sheet: Int) {
@@ -163,18 +169,17 @@ internal class OfficeSession(private val context: Context) {
 
         /**
          * LibreOffice packs equal neighbours together: sizes "1280:3 900:1023" means that columns 0 to 3 are 1280 wide
-         * and those up to 1023 are 900. Hidden "0:4 1:6 0:1023" starts with the state of the first ones and then flips.
+         * and those up to 1023 are 900. Hidden "0:4 1:6 0:1023" hides 5 and 6.
          */
         internal fun edges(axis: JSONObject, end: Long): IntArray {
-            Log.d("OfficeSession", axis.toString().take(600))
             val sizes = spans(axis.optString("sizes"))
             val hidden = spans(axis.optString("hidden")) + spans(axis.optString("filtered"))
             val result = ArrayList<Int>()
             var edge = 0L
             var index = 0
-            for ((size, last) in sizes) {
+            for ((_, last, size) in sizes) {
                 while (index <= last && edge < end) {
-                    if (hidden.none { it.first == 1 && index <= it.second && index > (it.third) }) edge += size
+                    if (hidden.none { it.value == 1 && index > it.before && index <= it.last }) edge += size
                     result += edge.toInt()
                     index++
                 }
@@ -182,12 +187,14 @@ internal class OfficeSession(private val context: Context) {
             return result.toIntArray()
         }
 
-        /** Value, last index, index before the first. */
-        private fun spans(text: String): List<Triple<Int, Int, Int>> {
+        /** [value] holds for the indexes after [before] up to and including [last]. */
+        private data class Span(val before: Int, val last: Int, val value: Int)
+
+        private fun spans(text: String): List<Span> {
             var before = -1
             return text.trim().split(' ').filter { ':' in it }.map { part ->
                 val (value, last) = part.split(':').map(String::toInt)
-                Triple(value, last, before).also { before = last }
+                Span(before, last, value).also { before = last }
             }
         }
     }
