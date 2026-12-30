@@ -1,25 +1,14 @@
 package com.dogscan.app.viewer
 
-import java.nio.ByteBuffer
-import java.nio.CharBuffer
-import java.nio.charset.Charset
+import com.dogscan.office.charsetOf
 
 /** Longer lines are cut, because laying out one huge text freezes the screen. */
 private const val MAX_ROW = 2000
 
-/**
- * The text in the first [size] bytes. Files from Windows are often not UTF-8: Notepad and Excel also write UTF-16 and
- * the old Western European code page. When the file goes on after [size], [complete] is false, and a character that is
- * cut in half at the end is left out.
- */
+/** The text in the first [size] bytes. When the file goes on after them, a character cut in half at the end is left out. */
 fun decodeText(bytes: ByteArray, size: Int, complete: Boolean): String {
-    fun startsWith(vararg mark: Int) = size >= mark.size && mark.indices.all { bytes[it] == mark[it].toByte() }
-    if (startsWith(0xFF, 0xFE)) return String(bytes, 2, (size - 2) / 2 * 2, Charsets.UTF_16LE)
-    if (startsWith(0xFE, 0xFF)) return String(bytes, 2, (size - 2) / 2 * 2, Charsets.UTF_16BE)
-    val start = if (startsWith(0xEF, 0xBB, 0xBF)) 3 else 0
-    val text = CharBuffer.allocate(size)
-    val result = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes, start, size - start), text, complete)
-    return if (result.isError) String(bytes, 0, size, Charset.forName("windows-1252")) else String(text.array(), 0, text.position())
+    val text = String(bytes, 0, size, charsetOf(bytes, size, complete)).removePrefix("\uFEFF")
+    return if (complete) text else text.trimEnd('\uFFFD')
 }
 
 /** The lines of a text, with those over [MAX_ROW] characters cut into several rows. */

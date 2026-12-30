@@ -83,13 +83,16 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
         }
     }
 
-    /** LibreOffice locks and names things after the file, so it gets a copy in a folder of its own. */
+    /** LibreOffice locks and names things after the file, so it gets a copy in a folder of its own. CSV becomes a workbook. */
     private suspend fun <T> withPlainName(source: File, block: suspend (File) -> T): T {
         val folder = File(context.cacheDir, "office/${UUID.randomUUID()}")
         try {
             val copy = withContext(Dispatchers.IO) {
                 folder.mkdirs()
-                source.copyTo(File(folder, "document." + source.extension.lowercase().ifEmpty { "bin" }))
+                when (val type = source.extension.lowercase()) {
+                    "csv", "tsv" -> csvToXlsx(source, File(folder, "document.xlsx"))
+                    else -> source.copyTo(File(folder, "document." + type.ifEmpty { "bin" }))
+                }
             }
             return block(copy)
         } finally {
@@ -218,7 +221,10 @@ class LibreOfficeEngine(context: Context) : OfficeEngine {
                     if (e.reason != Reason.CRASHED) throw e
                 }
             }
-            loadSheets(source, password)
+            val again = loadSheets(source, password)
+            val same = again.size == sheets.size &&
+                again.zip(sheets).all { (new, old) -> new.columns.contentEquals(old.columns) && new.rows.contentEquals(old.rows) }
+            if (!same) throw OfficeException(Reason.CRASHED, "The workbook has changed")
             openSheets = this
             block()
         }

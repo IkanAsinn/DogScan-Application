@@ -56,6 +56,40 @@ class OfficeEngineTest {
     }
 
     @Test
+    fun olderAndOpenDocumentFilesOpen() {
+        for (name in listOf("sample.doc", "sample.rtf", "sample.odt", "sample.ppt", "sample.odp")) {
+            val pdf = File(out, "$name.pdf")
+            timed(name) { engine.convertToPdf(sample(name), pdf) }
+            assertEquals(name, if (name.substringAfter('.') in listOf("ppt", "odp")) 1 else 2, pages(pdf))
+        }
+        for (name in listOf("sample.xls", "sample.ods")) {
+            val book = timed(name) { engine.openSheets(sample(name)) }
+            val sheet = book.sheets[0]
+            assertEquals(name, "4800000", runBlocking { book.cellAt(0, sheet.columns[1] - 60, sheet.rows[3] - 60) }.content)
+            runBlocking { book.close() }
+        }
+    }
+
+    @Test
+    fun textTablesOpenAsWorkbooks() {
+        fun cells(name: String, text: String): List<String> {
+            val file = File(context.cacheDir, name).apply { writeText(text) }
+            val book = timed(name) { engine.openSheets(file) }
+            val sheet = book.sheets.single()
+            assertEquals(name.substringBefore('.'), sheet.name)
+            return runBlocking {
+                sheet.rows.indices.flatMap { row ->
+                    sheet.columns.indices.map { book.cellAt(0, sheet.columns[it] - 60, sheet.rows[row] - 60).content }
+                }.also { book.close() }
+            }
+        }
+        assertEquals(listOf("Item", "Price", "Bread, brown", "1.5", "007", "2026-12-30"),
+            cells("Prices.csv", "Item,Price\r\n\"Bread, brown\",1.50\r\n007,2026-12-30\r\n"))
+        assertEquals(listOf("a", "1,5", "é", "3"), cells("Euro.csv", "a;1,5\né;3"))
+        assertEquals(listOf("a b", "c"), cells("Tabs.tsv", "a b\tc\n"))
+    }
+
+    @Test
     fun lockedFileNeedsItsPassword() {
         val pdf = File(out, "locked.pdf").apply { delete() }
         fun reason(password: String?) = assertThrows(OfficeException::class.java) {
@@ -77,16 +111,35 @@ class OfficeEngineTest {
     @Test
     fun aWorkbookComesBackAfterAnotherFileAndAfterACrash() {
         val book = timed("open xlsx") { engine.openSheets(sample("sample.xlsx")) }
-        suspend fun cell() = book.cellAt(0, book.sheets[0].columns[1] - 60, book.sheets[0].rows[3] - 60).content
+        suspend fun cell() = book.cellAt(0, book.sheets[0].columns[1] - 60, book.sheets[0].rows[3] - 60).let { it.address to it.content }
 
         timed("docx in between") { engine.convertToPdf(sample("sample.docx"), File(out, "between.pdf")) }
-        assertEquals("4800000", timed("after another file") { cell() })
+        assertEquals("B4" to "4800000", timed("after another file") { cell() })
 
         val manager = context.getSystemService(ActivityManager::class.java)
         val office = manager.runningAppProcesses.single { it.processName.endsWith(":office") }
         Process.killProcess(office.pid)
-        assertEquals("4800000", timed("after a crash") { cell() })
+        assertEquals("B4" to "4800000", timed("after a crash") { cell() })
         assertEquals(90, runBlocking { book.render(0, Rect(0, 0, 9000, 9000), 90, 90) }.width)
+        runBlocking { book.close() }
+    }
+
+    @Test
+    fun everyCellIsHitBeforeAndAfterDrawing() {
+        val book = timed("open xlsx") { engine.openSheets(sample("sample.xlsx")) }
+        val sheet = book.sheets[0]
+        // Excel shows the first three columns 84, 98 and 98 pixels wide, 15 twips each.
+        val widths = sheet.columns.take(3).mapIndexed { index, edge -> (edge - (sheet.columns.getOrNull(index - 1) ?: 0)) / 15f }
+        widths.zip(listOf(84f, 98f, 98f)).forEach { (shown, excel) -> assertEquals(excel, shown, excel * .03f) }
+        fun wrong() = (1..8).flatMap { row -> sheet.columns.indices.take(5).map { it to row } }.mapNotNull { (column, row) ->
+            // Close to the far corner, where a rounded click would land in the next cell.
+            val address = runBlocking { book.cellAt(0, sheet.columns[column] - 45, sheet.rows[row] - 45) }.address
+            "${columnName(column)}${row + 1}".takeIf { it != address }?.let { "$it as $address" }
+        }
+
+        assertEquals(emptyList<String>(), wrong())
+        runBlocking { book.render(0, Rect(0, 0, 20000, 20000), 200, 200) }
+        assertEquals(emptyList<String>(), wrong())
         runBlocking { book.close() }
     }
 

@@ -21,6 +21,7 @@ internal class OfficeSession(private val context: Context) {
     private var passwordRequests = 0
     private val messages = LinkedBlockingQueue<Pair<Int, String>>()
     private var sheets: Document? = null
+    private var warm = false
 
     private val office: Office by lazy {
         val home = unpack()
@@ -75,6 +76,7 @@ internal class OfficeSession(private val context: Context) {
 
     private fun openSheets(args: Bundle) {
         closeSheets()
+        warmUp(File(args.getString(Key.SOURCE)!!).parentFile!!)
         val document = load(args)
         sheets = document
         document.initializeForRendering()
@@ -88,6 +90,20 @@ internal class OfficeSession(private val context: Context) {
             Sheet(document.getPartName(sheet), edges("columns", document.documentWidth), edges("rows", document.documentHeight))
         }
         writeSheets(sheets, File(args.getString(Key.TARGET)!!))
+    }
+
+    /**
+     * LibreOffice measures text differently once it has shown a workbook: the columns of the first one come out 4 %
+     * wider than those of all later ones, which are closer to Excel. So an empty workbook goes first.
+     */
+    private fun warmUp(folder: File) {
+        if (warm) return
+        val empty = csvToXlsx(File(folder, "empty.csv").apply { writeText("1") }, File(folder, "empty.xlsx"))
+        office.documentLoad(empty.url)?.run {
+            initializeForRendering()
+            destroy()
+        }
+        warm = true
     }
 
     private fun closeSheets() {
@@ -114,6 +130,8 @@ internal class OfficeSession(private val context: Context) {
     private fun cell(args: Bundle, result: Bundle) {
         val document = openDocument()
         show(document, args.getInt(Key.SHEET))
+        // Clicks are rounded to pixels of the zoom that was used last, which may be too coarse to hit the right cell.
+        document.setClientZoom(CLICK_PIXELS, CLICK_PIXELS, 1440, 1440)
         val x = args.getInt(Key.X)
         val y = args.getInt(Key.Y)
         if (click(document, x, y, result, 400)) return
@@ -167,6 +185,8 @@ internal class OfficeSession(private val context: Context) {
     private val File.url get() = "file://" + absolutePath.split('/').joinToString("/") { Uri.encode(it) }
 
     companion object {
+        /** Per inch, four times as sharp as a PC screen. */
+        const val CLICK_PIXELS = 384
         const val GEOMETRY = ".uno:SheetGeometryData?columns=true&rows=true&sizes=true&hidden=true&filtered=true"
     }
 }
