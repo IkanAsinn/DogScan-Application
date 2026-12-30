@@ -1,0 +1,146 @@
+<resources>
+    <string name="scan_close_camera">Close camera</string>
+    <string name="scan_auto_on">Auto capture on</string>
+    <string name="scan_auto_off">Auto capture off</string>
+    <string name="scan_flash_settings">Flash: %1$s</string>
+    <string name="scan_flash_off">Flash off</string>
+    <string name="scan_flash_on">Flash on</string>
+    <string name="scan_flash_auto">Flash automatic</string>
+    <string name="scan_flash_torch">Torch</string>
+    <string name="scan_camera_view">Camera view. Tap to focus.</string>
+    <string name="scan_shadow_title">Shadow on the page</string>
+    <string name="scan_shadow_text">Shoot anyway, we will remove it.</string>
+    <string name="scan_use_two_shots">Use two shots</string>
+    <string name="scan_mode_single">Single</string>
+    <string name="scan_mode_batch">Batch</string>
+    <string name="scan_mode_book">Book</string>
+    <string name="scan_mode_id">ID card</string>
+    <string name="scan_card_front">Front of the card</string>
+    <string name="scan_card_back">Back of the card</string>
+    <string name="scan_import">Import from gallery</string>
+    <string name="scan_capture">Capture page</string>
+    <plurals name="scan_view_pages">
+        <item quantity="one">View the captured page</item>
+        <item quantity="other">View the %1$d captured pages</item>
+    </plurals>
+    <string name="scan_permission_ask">DogScan needs the camera to photograph your pages. The photos stay on this phone.</string>
+    <string name="scan_permission_denied">The camera is turned off for DogScan. Allow it in the settings, or import pictures from the gallery.</string>
+    <string name="scan_permission_allow">Allow camera</string>
+    <string name="scan_permission_settings">Open settings</string>
+    <string name="scan_camera_broken">The camera could not be started. You can still import pictures from the gallery.</string>
+    <string name="scan_capture_failed">The picture could not be taken.</string>
+    <string name="scan_unfinished_title">Continue your scan?</string>
+    <string name="scan_unfinished_text">There is an unfinished scan from earlier.</string>
+    <string name="scan_discard_title">Discard this scan?</string>
+    <string name="scan_discard_text">Its pages are deleted and cannot be brought back.</string>
+    <string name="scan_leave_title">Leave the scan?</string>
+    <string name="scan_leave_text">You can keep these pages and continue later, or discard them for good.</string>
+    <string name="scan_keep">Keep for later</string>
+    <string name="scan_discard">Discard</string>
+    <string name="scan_continue">Continue</string>
+    <string name="scan_two_title">Two shots</string>
+    <string name="scan_two_subtitle">For heavy shadows or glossy paper</string>
+    <string name="scan_two_off">1. Flash off</string>
+    <string name="scan_two_off_note">May have shadows</string>
+    <string name="scan_two_on">2. Flash on</string>
+    <string name="scan_two_on_note">May have glare</string>
+    <string name="scan_two_merged">Merged result</string>
+    <string name="scan_two_merged_picture">Merged result of both photos</string>
+    <string name="scan_two_merged_note">The clean areas of both photos are combined.</string>
+    <string name="scan_two_failed">Could not merge</string>
+    <string name="scan_two_failed_note">The two photos do not match. Use the first photo, or retake them holding the phone still.</string>
+    <string name="scan_two_use">Use this</string>
+    <string name="scan_two_use_first">Use first photo</string>
+    <string name="scan_retake">Retake</string>
+    <string name="scan_crop_title">Crop and flatten</string>
+    <string name="scan_crop_subtitle">Edges and curves are found for you</string>
+    <string name="scan_crop_original_picture">Photo with the edges of the page</string>
+    <string name="scan_crop_flat_picture">The page after flattening</string>
+    <string name="scan_original">Original</string>
+    <string name="scan_flattened">Flattened</string>
+    <string name="scan_auto">Auto</string>
+    <string name="scan_rotate">Rotate</string>
+    <string name="scan_full_photo">Full photo</string>
+    <string-array name="scan_handles">
+        <item>Top left corner</item>
+        <item>Top right corner</item>
+        <item>Bottom right corner</item>
+        <item>Bottom left corner</item>
+        <item>Top edge</item>
+        <item>Bottom edge</item>
+    </string-array>
+    <string-array name="scan_moves">
+        <item>Move left</item>
+        <item>Move right</item>
+        <item>Move up</item>
+        <item>Move down</item>
+    </string-array>
+    <string name="scan_light_title">Even lighting</string>
+    <string name="scan_light_subtitle">Drag the line to compare</string>
+    <string name="scan_compare">Compare before and after</string>
+    <string name="scan_look_clean">Clean</string>
+    <string name="scan_look_color">True color</string>
+    <string name="scan_look_gray">Gray</string>
+    <string name="scan_look_bw">B&amp;W</string>
+    <string name="scan_shadow_removal">Shadow removal</string>
+    <string name="scan_percent">%1$d%%</string>
+    <string name="scan_keep_ink">Keep stamp and signature color</string>
+    <string name="scan_keep_ink_note">Stays blue in black and white</string>
+    <string name="scan_apply_all">Apply to all pages</string>
+    <string name="scan_this_page">Apply to this page only</string>
+    <plurals name="scan_pages_done">
+        <item quantity="one">%1$d page, flattened and cleaned</item>
+        <item quantity="other">%1$d pages, flattened and cleaned</item>
+    </plurals>
+    <string name="scan_reorder_hint">Hold and drag to reorder</string>
+    <string name="scan_edit_page">Edit page %1$d</string>
+    <string name="scan_delete_page">Delete page %1$d</string>
+    <string name="scan_page_number">Page %1$d</string>
+    <string name="scan_move_earlier">Move earlier</string>
+    <string name="scan_move_later">Move later</string>
+    <string name="scan_page_deleted">Page deleted</string>
+    <string name="scan_undo">Undo</string>
+    <string name="scan_add_page">Add another page</string>
+    <plurals name="scan_export_pages">
+        <item quantity="one">Export %1$d page</item>
+        <item quantity="other">Export %1$d pages</item>
+    </plurals>
+    <string name="scan_export_title">Export</string>
+    <plurals name="scan_page_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="scan_file_name">File name</string>
+    <string name="scan_save_as">Save as</string>
+    <string name="scan_pdf" translatable="false">PDF</string>
+    <string name="scan_images">Images</string>
+    <string name="scan_zip" translatable="false">ZIP</string>
+    <plurals name="scan_pdf_note">
+        <item quantity="one">One file with %1$d page</item>
+        <item quantity="other">One file with all %1$d pages</item>
+    </plurals>
+    <plurals name="scan_images_note">
+        <item quantity="one">%1$d %2$s file in your gallery</item>
+        <item quantity="other">%1$d separate %2$s files in your gallery</item>
+    </plurals>
+    <plurals name="scan_zip_note">
+        <item quantity="one">%1$d %2$s image in one file</item>
+        <item quantity="other">%1$d %2$s images in one file</item>
+    </plurals>
+    <string name="scan_page_size">Page size</string>
+    <string name="scan_size_a4" translatable="false">A4</string>
+    <string name="scan_size_picture">Match picture</string>
+    <string name="scan_searchable">Searchable text</string>
+    <string name="scan_searchable_note">Processed on your phone, no internet needed</string>
+    <string name="scan_save_pdf">Save PDF</string>
+    <plurals name="scan_save_images">
+        <item quantity="one">Save %1$d image</item>
+        <item quantity="other">Save %1$d images</item>
+    </plurals>
+    <string name="scan_save_zip">Save ZIP</string>
+    <string name="scan_saved">Saved</string>
+    <string name="scan_working">Working</string>
+    <string name="scan_failed">Something went wrong with this picture.</string>
+    <string name="scan_no_memory">Not enough memory for this picture. Close other apps and try again.</string>
+    <string name="scan_storage_denied">Allow storage access to save pictures to the gallery.</string>
+</resources>
