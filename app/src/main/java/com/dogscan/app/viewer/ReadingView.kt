@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
@@ -61,5 +62,6 @@ fun ReadingView(html: String, search: WebSearch, onMatches: (WebMatches) -> Unit
         } else web.findAllAsync(search.query)
     }
     LaunchedEffect(web, search.step) { if (search.step > 0) web.findNext(search.forward) }
-    AndroidView({ web }, modifier.fillMaxSize(), onRelease = WebView::destroy)
+    // Without the clip the web view paints over the header.
+    AndroidView({ web }, modifier.fillMaxSize().clipToBounds(), onRelease = WebView::destroy)
 }

@@ -10,9 +10,11 @@ p,li,td,th,div,span,font,a,b,i,u{font-size:inherit !important;line-height:inheri
 p,div,h1,h2,h3,h4{margin-left:0 !important;margin-right:0 !important;text-indent:0 !important;width:auto !important}
 h1{font-size:23px !important;line-height:1.25 !important}
 h2,h3,h4{font-size:19px !important;line-height:1.3 !important}
-td,th{font-size:15px !important}
+td,th{font-size:15px !important;height:auto !important}
 img{max-width:100% !important;height:auto !important}
-table{max-width:100% !important}
+table{display:block !important;overflow-x:auto;width:auto !important;max-width:100% !important}
+td,th,col{width:auto !important}
+td,th{min-width:64px}
 </style>
 """
 
