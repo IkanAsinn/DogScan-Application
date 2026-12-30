@@ -50,9 +50,10 @@ internal class OfficeSession(private val context: Context) {
     private fun convert(args: Bundle) {
         closeSheets()
         val target = File(args.getString(Key.TARGET)!!)
+        val format = args.getString(Key.FORMAT)!!
         val document = load(args)
         try {
-            document.saveAs(target.url, args.getString(Key.FORMAT)!!, "")
+            document.saveAs(target.url, format, if (format == "html") "EmbedImages" else "")
         } finally {
             document.destroy()
         }

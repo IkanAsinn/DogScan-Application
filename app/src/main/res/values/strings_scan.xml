@@ -140,6 +140,7 @@
     <string name="scan_save_zip">Save ZIP</string>
     <string name="scan_saved">Saved</string>
     <string name="scan_working">Working</string>
+    <string name="scan_working_page">Page %1$d of %2$d</string>
     <string name="scan_failed">Something went wrong with this picture.</string>
     <string name="scan_no_memory">Not enough memory for this picture. Close other apps and try again.</string>
     <string name="scan_storage_denied">Allow storage access to save pictures to the gallery.</string>

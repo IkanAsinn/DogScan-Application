@@ -43,6 +43,7 @@ class OfficeEngineTest {
         val html = File(out, "document.html")
         timed("docx to html") { engine.convertToHtml(sample("sample.docx"), html) }
         assertTrue("Morning" in html.readText())
+        assertTrue("Pictures must be inside the file", "data:image/" in html.readText())
     }
 
     @Test

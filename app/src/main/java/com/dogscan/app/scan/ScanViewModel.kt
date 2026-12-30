@@ -87,6 +87,9 @@ class ScanViewModel(
         private set
     var busy by mutableStateOf(false)
         private set
+    /** Pages done and pages in all, during an export. */
+    var progress by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
     var twoShots by mutableStateOf<TwoShots?>(null)
         private set
 
@@ -318,7 +321,10 @@ class ScanViewModel(
         twoShots = null
     }
 
-    private fun rendered(pages: List<Page>) = pages.asSequence().map { renderer.render(it, Int.MAX_VALUE) }
+    private fun rendered(pages: List<Page>) = pages.asSequence().mapIndexed { index, page ->
+        progress = index + 1 to pages.size
+        renderer.render(page, Int.MAX_VALUE)
+    }
 
     /** Saves to the place the user chose ([target]), or to the gallery for images. */
     fun save(target: Uri?) = export { options, pages ->
@@ -351,6 +357,7 @@ class ScanViewModel(
         current.value.pages.forEach { prepare(it.id) }
         val pages = current.value.pages
         val saved = work { job(chosen, pages) }
+        progress = null
         if (saved != null) {
             if (saved.share != null) {
                 step = Step.Share(saved.share)

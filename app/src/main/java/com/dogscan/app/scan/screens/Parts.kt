@@ -3,7 +3,9 @@ package com.dogscan.app.scan.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,6 +23,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.dogscan.app.scan.imaging.decodeSampled
 import com.dogscan.app.scan.session.Page
 import com.dogscan.app.ui.DogColors
@@ -68,7 +72,12 @@ fun BusyOverlay(label: String) = Box(
     Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f)).clickable(enabled = true, onClick = {})
         .semantics { contentDescription = label },
     contentAlignment = Alignment.Center,
-) { CircularProgressIndicator(color = DogColors.Yellow) }
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        CircularProgressIndicator(color = DogColors.Yellow)
+        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+    }
+}
 
 @Composable
 fun ChoiceDialog(

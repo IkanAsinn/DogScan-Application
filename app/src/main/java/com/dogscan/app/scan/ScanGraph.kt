@@ -39,7 +39,13 @@ fun NavGraphBuilder.scanGraph(nav: NavController, onFinish: (DocItem?) -> Unit) 
                 val vm = scanViewModel(nav, entry)
                 Steps(vm, nav, onFinish)
                 content(vm, entry)
-                if (vm.busy) BusyOverlay(stringResource(R.string.scan_working))
+                if (vm.busy) {
+                    val pages = vm.progress
+                    BusyOverlay(
+                        if (pages == null) stringResource(R.string.scan_working)
+                        else stringResource(R.string.scan_working_page, pages.first, pages.second),
+                    )
+                }
             }
 
         screen(CAMERA) { vm, _ -> CameraRoute(vm, onTwoShots = { nav.navigate(TWO_SHOTS) }, onPages = { nav.navigate(PAGES) }, onClose = { onFinish(null) }) }
