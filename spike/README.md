@@ -51,10 +51,10 @@ Still lacking:
 
 ## Office documents (`office/`)
 
-Reference set: 11 DOCX files whose PDFs were made by Microsoft Word (7 PBB documents, 4 Microsoft specifications).
+Reference set: 11 DOCX files whose PDFs were made by Microsoft Word (7 UN documents, 4 Microsoft specifications).
 Figures = share of lines that break at exactly the same word as in Word.
 
-| | PBB (Times New Roman) | Microsoft (Verdana) |
+| | UN (Times New Roman) | Microsoft (Verdana) |
 |---|---|---|
 | LibreOffice 24.2, DejaVu only, no font package | 5% | 77% |
 | LibreOffice 24.2 + font package (`fonts.conf`) | **85%** | **78%** |

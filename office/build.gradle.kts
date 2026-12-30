@@ -91,7 +91,12 @@ android {
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk { abiFilters += abis }
     }
+    packaging { jniLibs.useLegacyPackaging = true }
+    // LibreOffice reads these straight from the APK.
+    androidResources { noCompress += listOf("rdb", "xcd", "zip") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -103,4 +108,9 @@ androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(fetchOfficeEngine, FetchOfficeEngine::assets)
 }
 
-dependencies { implementation(libs.coroutines.android) }
+dependencies {
+    implementation(libs.coroutines.android)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.junit)
+}

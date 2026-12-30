@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- In a process of its own: a file that crashes LibreOffice does not take the app down, and its memory is freed. -->
+        <service android:name=".OfficeService" android:exported="false" android:process=":office" />
+    </application>
+</manifest>

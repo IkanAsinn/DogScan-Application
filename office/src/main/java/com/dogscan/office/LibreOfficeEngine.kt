@@ -1,10 +1,209 @@
 package com.dogscan.office
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.Bundle
+import android.os.DeadObjectException
+import android.os.IBinder
+import android.os.Parcel
+import com.dogscan.office.OfficeException.Reason
 import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
+/** Talks to [OfficeService]. One call at a time; calls wait for each other. */
 class LibreOfficeEngine(context: Context) : OfficeEngine {
-    override suspend fun convertToPdf(source: File, target: File, password: String?) = TODO()
-    override suspend fun convertToHtml(source: File, target: File, password: String?) = TODO()
-    override suspend fun openSheets(source: File, password: String?): SheetDocument = TODO()
+    private val context = context.applicationContext
+    private val mutex = Mutex()
+    private val background = CoroutineScope(Dispatchers.Main.immediate)
+    private var connection: Connection? = null
+    private var openSheets: Sheets? = null
+    private var idle: Job? = null
+
+    private class Connection : ServiceConnection {
+        val binder = CompletableDeferred<IBinder>()
+        @Volatile var alive = true
+        override fun onServiceConnected(name: ComponentName, service: IBinder) { binder.complete(service) }
+        override fun onServiceDisconnected(name: ComponentName) { alive = false }
+        override fun onBindingDied(name: ComponentName) { alive = false }
+    }
+
+    override suspend fun convertToPdf(source: File, target: File, password: String?) = convert(source, target, "pdf", password)
+
+    override suspend fun convertToHtml(source: File, target: File, password: String?) = convert(source, target, "html", password)
+
+    override suspend fun openSheets(source: File, password: String?): SheetDocument = mutex.withLock {
+        withPlainName(source) { file ->
+            openSheets = null
+            val result = call(Call.OPEN_SHEETS, slow = true) { putString(Key.SOURCE, file.path); putString(Key.PASSWORD, password) }
+            val sheets = result.getStringArray(Key.NAMES).orEmpty().mapIndexed { i, name ->
+                Sheet(name, result.getIntArray(Key.COLUMNS + i)!!, result.getIntArray(Key.ROWS + i)!!)
+            }
+            Sheets(sheets).also { openSheets = it }
+        }
+    }
+
+    private suspend fun convert(source: File, target: File, format: String, password: String?) = mutex.withLock {
+        withPlainName(source) { file ->
+            // Written next to the target first, so that a stopped conversion never leaves half a file behind.
+            val part = File(target.absoluteFile.parentFile!!.apply { mkdirs() }, "${UUID.randomUUID()}.$format")
+            openSheets = null
+            try {
+                call(Call.CONVERT, slow = true) {
+                    putString(Key.SOURCE, file.path)
+                    putString(Key.TARGET, part.path)
+                    putString(Key.FORMAT, format)
+                    putString(Key.PASSWORD, password)
+                }
+                if (!part.renameTo(target)) throw OfficeException(Reason.DAMAGED, "Cannot write $target")
+            } finally {
+                part.delete()
+            }
+        }
+    }
+
+    /** LibreOffice locks and names things after the file, so it gets a copy in a folder of its own. */
+    private suspend fun <T> withPlainName(source: File, block: suspend (File) -> T): T {
+        val folder = File(context.cacheDir, "office/${UUID.randomUUID()}")
+        try {
+            val copy = withContext(Dispatchers.IO) {
+                folder.mkdirs()
+                source.copyTo(File(folder, "document." + source.extension.lowercase().ifEmpty { "bin" }))
+            }
+            return block(copy)
+        } finally {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { folder.deleteRecursively() }
+        }
+    }
+
+    /** [slow] calls stop LibreOffice when they are cancelled: there is no other way to interrupt it. */
+    private suspend fun call(code: Int, slow: Boolean = false, fill: Bundle.() -> Unit): Bundle {
+        idle?.cancel()
+        val binder = connect()
+        try {
+            val result = coroutineScope {
+                val reply = async(Dispatchers.IO) { binder.send(code, Bundle().apply(fill)) }
+                try {
+                    reply.await()
+                } catch (e: CancellationException) {
+                    if (slow) stop(binder)
+                    throw e
+                }
+            }
+            result.getString(Key.ERROR)?.let { throw OfficeException(Reason.valueOf(it), result.getString(Key.MESSAGE).orEmpty()) }
+            return result
+        } catch (e: DeadObjectException) {
+            disconnect()
+            throw OfficeException(Reason.CRASHED, "LibreOffice stopped", e)
+        } finally {
+            idle = background.launch {
+                delay(IDLE_MS)
+                if (openSheets == null) disconnect()
+            }
+        }
+    }
+
+    private fun IBinder.send(code: Int, args: Bundle): Bundle {
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            data.writeBundle(args)
+            transact(code, data, reply, 0)
+            return reply.readBundle(Bitmap::class.java.classLoader) ?: throw DeadObjectException()
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
+    }
+
+    private fun stop(binder: IBinder) {
+        val data = Parcel.obtain()
+        runCatching { binder.transact(Call.STOP, data, null, IBinder.FLAG_ONEWAY) }
+        data.recycle()
+        disconnect()
+    }
+
+    private suspend fun connect(): IBinder {
+        connection?.takeIf { it.alive }?.let { return it.binder.await() }
+        disconnect()
+        val fresh = Connection()
+        val bound = context.bindService(Intent(context, OfficeService::class.java), fresh, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT)
+        connection = fresh
+        if (!bound) {
+            disconnect()
+            throw OfficeException(Reason.CRASHED, "LibreOffice did not start")
+        }
+        return fresh.binder.await()
+    }
+
+    private fun disconnect() {
+        connection?.let { runCatching { context.unbindService(it) } }
+        connection = null
+        openSheets = null
+    }
+
+    private inner class Sheets(override val sheets: List<Sheet>) : SheetDocument {
+        override suspend fun render(sheet: Int, area: Rect, width: Int, height: Int): Bitmap = whenOpen {
+            val result = call(Call.RENDER) {
+                putInt(Key.SHEET, sheet)
+                putParcelable(Key.AREA, area)
+                putInt(Key.WIDTH, width)
+                putInt(Key.HEIGHT, height)
+            }
+            @Suppress("DEPRECATION") result.getParcelable<Bitmap>(Key.BITMAP)!!
+        }
+
+        override suspend fun cellAt(sheet: Int, x: Int, y: Int): Cell = whenOpen {
+            val column = sheets[sheet].columns.indexOfFirst { x < it }.coerceAtLeast(0)
+            val row = sheets[sheet].rows.indexOfFirst { y < it }.coerceAtLeast(0)
+            val result = call(Call.CELL) {
+                putInt(Key.SHEET, sheet)
+                putInt(Key.X, x)
+                putInt(Key.Y, y)
+            }
+            Cell(result.getString(Key.ADDRESS) ?: (columnName(column) + (row + 1)), column, row, result.getString(Key.CONTENT).orEmpty())
+        }
+
+        override suspend fun close() = mutex.withLock {
+            if (openSheets === this) {
+                openSheets = null
+                call(Call.CLOSE_SHEETS) {}
+            }
+        }
+
+        private suspend fun <T> whenOpen(block: suspend () -> T): T = mutex.withLock {
+            if (openSheets !== this) throw OfficeException(Reason.CRASHED, "The workbook is no longer open")
+            block()
+        }
+    }
+
+    companion object {
+        private const val IDLE_MS = 120_000L
+    }
+}
+
+/** 0 is A, 26 is AA. */
+fun columnName(index: Int): String {
+    var n = index
+    var name = ""
+    do {
+        name = ('A' + n % 26).toString() + name
+        n = n / 26 - 1
+    } while (n >= 0)
+    return name
 }
