@@ -1,0 +1,84 @@
+<resources>
+    <!-- Library -->
+    <string name="tab_home">Home</string>
+    <string name="tab_files">Files</string>
+    <string name="scan">Scan</string>
+    <string name="scan_document">Scan document</string>
+    <string name="search_hint">Search files or text inside</string>
+    <string name="clear_search">Clear search</string>
+    <string name="filter_all">All</string>
+    <string name="filter_word" translatable="false">Word</string>
+    <string name="filter_excel" translatable="false">Excel</string>
+    <string name="filter_ppt" translatable="false">PPT</string>
+    <string name="filter_pdf" translatable="false">PDF</string>
+    <string name="recent">Recent</string>
+    <string name="results">Results</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="scanned">Scanned</string>
+    <string name="open_file">Open a file</string>
+    <string name="empty_title">No documents yet</string>
+    <string name="empty_text">Open a PDF or Office file, or scan a paper document with the Scan button.</string>
+    <string name="no_matches">No matching documents.</string>
+    <string name="remove_recent">Remove from recent</string>
+    <string name="show_options">Show options</string>
+    <string name="add_folder">Add folder</string>
+    <string name="folders">Folders</string>
+    <string name="folders_empty">Add a folder to browse its documents here.</string>
+    <string name="folder_empty">No supported documents in this folder.</string>
+    <string name="folder_unreadable">This folder can no longer be read. Add it again.</string>
+    <string name="remove_folder">Remove folder</string>
+    <string name="about">About &amp; licenses</string>
+    <string name="about_intro">DogScan works entirely on your phone. It has no internet permission. It is built with these open-source components.</string>
+
+    <!-- Viewer -->
+    <string name="opening">Opening…</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="slide_of">Slide %1$d of %2$d</string>
+    <plurals name="sheet_count">
+        <item quantity="one">%d sheet</item>
+        <item quantity="other">%d sheets</item>
+    </plurals>
+    <string name="search_document">Search in document</string>
+    <string name="previous_match">Previous match</string>
+    <string name="next_match">Next match</string>
+    <string name="match_of">%1$d of %2$d</string>
+    <string name="matches_in_view">Search results are highlighted</string>
+    <string name="searching">Searching…</string>
+    <string name="no_results">No results</string>
+    <string name="same_as_pc">Same as PC</string>
+    <string name="reading_view">Reading view</string>
+    <string name="outline">Outline</string>
+    <string name="fit_page">Fit page</string>
+    <string name="fit_width">Fit width</string>
+    <string name="freeze">Freeze</string>
+    <string name="unfreeze">Unfreeze</string>
+    <string name="sheets">Sheets</string>
+    <string name="freeze_hint">Tap a cell below or to the right of what you want to keep visible.</string>
+    <string name="empty_sheet">This sheet is empty.</string>
+    <string name="cell_description">Cell %1$s: %2$s</string>
+    <string name="sheet_description">Sheet %1$s. Tap a cell to see its content.</string>
+    <string name="play_slideshow">Play slideshow</string>
+    <string name="exit_slideshow">Close slideshow</string>
+    <string name="next_slide">Next slide</string>
+    <string name="speaker_notes">Speaker notes</string>
+    <string name="no_notes">This slide has no notes.</string>
+    <string name="all_slides">All slides</string>
+    <string name="slides">Slides</string>
+    <string name="notes">Notes</string>
+    <string name="full_screen">Full screen</string>
+    <string name="slide_number">Slide %d</string>
+    <string name="file_details">File details</string>
+    <string name="details_text">%1$s\n%2$s</string>
+    <string name="password_title">Password needed</string>
+    <string name="password_text">This document is protected. Enter its password.</string>
+    <string name="password">Password</string>
+    <string name="wrong_password">That password is not correct.</string>
+    <string name="open_action">Open</string>
+    <string name="error_damaged">This file is damaged or not a type DogScan can read.</string>
+    <string name="error_crashed">The document engine stopped while opening this file.</string>
+    <string name="error_missing">This file is no longer available. It may have been moved or deleted.</string>
+    <string name="error_unsupported">DogScan cannot open this type of file.</string>
+    <string name="text_truncated">Only the beginning of this large file is shown.</string>
+    <string name="image_description">Picture: %s</string>
+</resources>
