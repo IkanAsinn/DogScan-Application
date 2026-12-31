@@ -86,7 +86,7 @@ class ScanOnDeviceTest {
                 timed("finish $look") { imaging.finish(cut, Finish(look, 1f, true), file) }
             }
         }
-        val clean = BitmapFactory.decodeFile(looks.first().path)
+        val clean = BitmapFactory.decodeFile(looks[Look.CLEAN.ordinal].path)
         for (x in listOf(.06f, .5f, .94f)) {
             val paper = clean.getPixel((clean.width * x).toInt(), (clean.height * .9f).toInt())
             assertTrue("Paper is not white at $x", Color.red(paper) > 240 && Color.green(paper) > 240 && Color.blue(paper) > 240)
@@ -94,7 +94,7 @@ class ScanOnDeviceTest {
 
         PDFBoxResourceLoader.init(context)
         val pdf = File(out, "scan.pdf")
-        val text = timed("pdf with text") { writePdf(looks.take(2).asSequence(), PageSize.A4, pdf, MlKitTextReader()) }
+        val text = timed("pdf with text") { writePdf(looks.drop(Look.CLEAN.ordinal).take(2).asSequence(), PageSize.A4, pdf, MlKitTextReader()) }
         words.forEach { assertTrue("Not recognized: $it in $text", it.lowercase() in text.lowercase()) }
         runBlocking {
             val document = PdfPageDocument.open(pdf)
