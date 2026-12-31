@@ -84,6 +84,7 @@ dependencies {
     implementation(libs.onnxruntime.android)
     implementation(libs.pdfbox.android)
     implementation(libs.mlkit.text)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
