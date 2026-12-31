@@ -107,10 +107,10 @@ fun PagePicker(pages: PageDocument, selected: Set<Int>, onToggle: (Int) -> Unit,
                 )
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp)
-                        .background(if (on) DogColors.Yellow else Color.White, CircleShape)
+                        .background(if (on) DogColors.Ink else Color.White, CircleShape)
                         .border(1.5.dp, if (on) DogColors.Ink else DogColors.Muted, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { if (on) DogIcon(R.drawable.ic_check, size = 16.dp, tint = DogColors.Ink) }
+                ) { if (on) DogIcon(R.drawable.ic_check, size = 16.dp, tint = Color.White) }
             }
             Text("${page + 1}", style = MaterialTheme.typography.labelSmall)
         }

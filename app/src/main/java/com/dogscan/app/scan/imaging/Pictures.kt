@@ -2,6 +2,8 @@ package com.dogscan.app.scan.imaging
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
 import android.graphics.Matrix
 import com.dogscan.app.data.uprightTurn
 import java.io.File
@@ -22,6 +24,21 @@ fun decodeSampled(file: File, maxSide: Int): Bitmap? {
     var sample = 1
     while (maxOf(width, height) / sample > maxSide) sample *= 2
     return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+/** The upper part of a very tall picture, which as a whole would be a thin line. */
+fun decodeTop(file: File, maxSide: Int): Bitmap? {
+    val (width, height) = sizeOf(file)
+    if (height <= 3 * width) return decodeSampled(file, maxSide)
+    @Suppress("DEPRECATION") // The replacement needs Android 12.
+    val decoder = BitmapRegionDecoder.newInstance(file.path, false) ?: return null
+    try {
+        var sample = 1
+        while (2 * width / sample > maxSide) sample *= 2
+        return decoder.decodeRegion(Rect(0, 0, width, 2 * width), BitmapFactory.Options().apply { inSampleSize = sample })
+    } finally {
+        decoder.recycle()
+    }
 }
 
 fun Bitmap.turned(degrees: Int, mirrored: Boolean = false): Bitmap {

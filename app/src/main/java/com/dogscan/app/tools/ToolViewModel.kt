@@ -12,10 +12,8 @@ import com.dogscan.app.R
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.DocumentRepository
 import com.dogscan.app.data.mimeTypeOf
-import com.dogscan.app.scan.export.ExportOptions
 import com.dogscan.app.scan.export.Exporter
 import com.dogscan.app.scan.export.TextReader
-import com.dogscan.app.scan.export.imageName
 import com.dogscan.app.scan.export.safeName
 import java.io.File
 import java.io.FileNotFoundException
@@ -166,6 +164,11 @@ class ToolViewModel(
 
     private val chosenName get() = safeName(name, "DogScan")
 
+    /** The chosen name with the number the tool gave the picture, for example that of the page. */
+    private fun pictureName(made: ToolResult.Pictures, file: File) =
+        if (made.files.size == 1) "$chosenName.${made.type.extension}"
+        else "$chosenName ${file.nameWithoutExtension.takeLastWhile { it.isDigit() }}.${made.type.extension}"
+
     /** Copies the result to [target], or adds pictures to the gallery. */
     fun save(target: Uri?) = finishing {
         when (val made = result) {
@@ -175,8 +178,7 @@ class ToolViewModel(
                 saved = Saved(runCatching { documents.open(target!!) }.getOrNull())
             }
             is ToolResult.Pictures -> {
-                val options = ExportOptions(chosenName, ExportOptions.Format.IMAGES, made.type)
-                withContext(io) { exporter.saveToGallery(options, made.files.asSequence(), made.files.size) }
+                withContext(io) { exporter.saveToGallery(made.type, made.files.asSequence()) { _, file -> pictureName(made, file) } }
                 saved = Saved(null)
             }
             null -> Unit
@@ -193,7 +195,7 @@ class ToolViewModel(
                     exporter.shareIntent(listOf(copy), mimeTypeOf(copy.name))
                 }
                 is ToolResult.Pictures -> exporter.shareIntent(
-                    made.files.mapIndexed { index, file -> file.copyTo(File(folder, imageName(chosenName, made.type, index, made.files.size))) },
+                    made.files.map { file -> file.copyTo(File(folder, pictureName(made, file))) },
                     made.type.mime,
                 )
             }

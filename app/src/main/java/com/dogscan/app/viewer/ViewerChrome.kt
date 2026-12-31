@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -121,7 +122,7 @@ fun Problem(message: String, onRetry: (() -> Unit)?, onBack: () -> Unit) = Colum
 
 @Composable
 fun PasswordDialog(wrong: Boolean, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
-    val password = rememberTextFieldState()
+    val password = remember { TextFieldState() } // never kept in the saved state
     val submit = { if (password.text.isNotEmpty()) onSubmit(password.text.toString()) }
     AlertDialog(
         onDismissRequest = onCancel,

@@ -44,14 +44,16 @@ class Exporter(private val context: Context, private val reader: TextReader) {
         checkNotNull(context.contentResolver.openOutputStream(target, "wt")).use { out -> file.inputStream().use { it.copyTo(out) } }
     }
 
+    fun saveToGallery(options: ExportOptions, pictures: Sequence<File>, count: Int) =
+        saveToGallery(options.imageType, pictures) { index, _ -> imageName(options.name, options.imageType, index, count) }
+
     /** Pictures/DogScan in the phone's gallery. */
-    fun saveToGallery(options: ExportOptions, pictures: Sequence<File>, count: Int) {
-        val type = options.imageType
+    fun saveToGallery(type: ImageType, pictures: Sequence<File>, nameOf: (Int, File) -> String) {
         val temp = File(context.cacheDir, "gallery.tmp")
         val resolver = context.contentResolver
         pictures.forEachIndexed { index, picture ->
             writeImage(picture, type, temp)
-            val name = imageName(options.name, type, index, count)
+            val name = nameOf(index, picture)
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, type.mime)

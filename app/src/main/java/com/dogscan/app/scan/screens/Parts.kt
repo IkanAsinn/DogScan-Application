@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -42,11 +43,11 @@ val PanelDark = Color(0xFF1B2129)
 val LocalImageDispatcher = staticCompositionLocalOf<CoroutineDispatcher> { Dispatchers.IO }
 
 @Composable
-fun rememberPicture(file: File?, maxSide: Int = 1400): ImageBitmap? {
+fun rememberPicture(file: File?, maxSide: Int = 1400, decode: (File, Int) -> Bitmap? = ::decodeSampled): ImageBitmap? {
     val dispatcher = LocalImageDispatcher.current
     // The previous picture stays until the next one is ready, so changing a setting does not flash.
     val picture by produceState<ImageBitmap?>(null, file, maxSide) {
-        if (file != null) value = withContext(dispatcher) { decodeSampled(file, maxSide)?.asImageBitmap() }
+        if (file != null) value = withContext(dispatcher) { decode(file, maxSide)?.asImageBitmap() }
     }
     return picture
 }

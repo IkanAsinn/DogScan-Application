@@ -133,6 +133,7 @@ class SyntheticTest {
         for (look in Look.entries) {
             val out = engine.applyLook(even, page, look)
             assertEquals(CvType.CV_8UC3, out.type())
+            if (look == Look.NONE) continue
             assertTrue("$look paper", out.meanOf(paper)[0] > 247)
             val (blue, _, red) = out.meanOf(ring)
             if (look == Look.GRAY) assertEquals(red, blue, 0.5) else assertTrue("$look stamp", red - blue > 25)
@@ -144,6 +145,63 @@ class SyntheticTest {
         assertEquals(0, Core.countNonZero(between))
         assertUnchanged(page, pageCopy)
         assertUnchanged(even, evenCopy)
+    }
+
+    /** A brown photo with a dark and a pale corner, on a page of which the left half lies in a shadow. */
+    private val photoArea = Rect(120, 860, 330, 380)
+
+    private fun pageWithPhoto(): Mat {
+        val page = Mat(1400, 1000, CvType.CV_8UC3, Scalar(235.0, 235.0, 235.0))
+        for (i in 0 until 14) Imgproc.line(page, Point(80.0, 120.0 + i * 45), Point(900.0, 120.0 + i * 45), Scalar(30.0, 30.0, 30.0), 8)
+        Imgproc.rectangle(page, photoArea, Scalar(50.0, 95.0, 150.0), -1)
+        Imgproc.rectangle(page, Rect(150, 1000, 140, 160), Scalar(35.0, 40.0, 45.0), -1)
+        Imgproc.circle(page, Point(370.0, 1130.0), 60, Scalar(40.0, 130.0, 220.0), -1)
+        return shade(page, 0.55f, 1f)
+    }
+
+    @Test
+    fun keepsPrintedPhotosNatural() {
+        val page = pageWithPhoto()
+        val even = engine.evenLight(page)
+        for (look in listOf(Look.CLEAN, Look.COLOR)) {
+            val out = engine.applyLook(even, page, look)
+            assertTrue("$look paper", out.meanOf(Rect(550, 900, 300, 300))[0] > 247)
+            // The colors printed there, give or take the contrast of the filter.
+            assertArrayEquals("$look brown", doubleArrayOf(50.0, 95.0, 150.0), out.meanOf(Rect(180, 880, 200, 60)).copyOf(3), 24.0)
+            assertArrayEquals("$look dark", doubleArrayOf(35.0, 40.0, 45.0), out.meanOf(Rect(170, 1030, 100, 100)).copyOf(3), 24.0)
+        }
+        // A soft or hard shadow alone is no picture.
+        val shadow = shadedPage()
+        Imgproc.rectangle(shadow, Rect(0, 700, 500, 700), Scalar(90.0, 90.0, 90.0), -1)
+        assertNull(scoped { with(Lighting) { pictureAreas(closedPaper(resized(shadow, 0.5))) } })
+    }
+
+    @Test
+    fun turningTheFilterOffChangesNothing() {
+        val page = shadedPage()
+        assertUnchanged(page, engine.applyLook(page, page, Look.NONE))
+    }
+
+    @Test
+    fun cutsOffEdgesThePhotoDoesNotShow() {
+        // The right side of the page lies outside the photo; its last columns are dark, so repeating them would show.
+        val photo = Mat(1400, 1000, CvType.CV_8UC3, Scalar(230.0, 230.0, 230.0))
+        for (y in 0 until 1400 step 40) Imgproc.rectangle(photo, Rect(985, y, 15, 20), Scalar(0.0, 0.0, 200.0), -1)
+        val quad = quadOf(listOf(Point(0.0, 0.0), Point(1060.0, 0.0), Point(1060.0, 1400.0), Point(0.0, 1400.0)))
+        val sheet = straighten(photo, quad, 0f)
+        val page = sheet.finished()
+        val cut = sheet.picture.cols() * (1 - 1000.0 / 1060)
+        assertEquals(sheet.picture.cols() - cut, page.cols().toDouble(), 4.0)
+        assertEquals(sheet.picture.rows().toDouble(), page.rows().toDouble(), 2.0)
+
+        // A bent corner that is missing is painted like the paper around it.
+        val inside = Mat(photo.size(), CvType.CV_8U, Scalar(255.0))
+        Imgproc.fillConvexPoly(inside, MatOfPoint(Point(0.0, 0.0), Point(90.0, 0.0), Point(0.0, 90.0)), Scalar(0.0))
+        val torn = Mat(photo.size(), CvType.CV_8UC3, Scalar(230.0, 230.0, 230.0))
+        Imgproc.fillConvexPoly(torn, MatOfPoint(Point(0.0, 0.0), Point(90.0, 0.0), Point(0.0, 90.0)), Scalar(20.0, 90.0, 200.0))
+        val whole = Sheet(torn, inside).finished()
+        assertEquals(1000, whole.cols())
+        assertArrayEquals(doubleArrayOf(230.0, 230.0, 230.0), whole.meanOf(Rect(0, 0, 40, 40)).copyOf(3), 4.0)
     }
 
     @Test

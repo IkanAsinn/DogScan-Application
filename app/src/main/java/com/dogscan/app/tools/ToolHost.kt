@@ -41,6 +41,7 @@ import com.dogscan.app.data.supportedMimeTypes
 import com.dogscan.app.scan.export.Exporter
 import com.dogscan.app.scan.export.MlKitTextReader
 import com.dogscan.app.scan.export.safeName
+import com.dogscan.app.scan.imaging.decodeTop
 import com.dogscan.app.scan.screens.BusyOverlay
 import com.dogscan.app.scan.screens.rememberPicture
 import com.dogscan.app.scan.session.newId
@@ -192,7 +193,7 @@ private fun Result(model: ToolViewModel, result: ToolResult) {
     ResultScreen(result, model.name, ResultActions(model::dropResult, { model.name = it }, save, model::shareResult)) { modifier ->
         val name = stringResource(R.string.scan_page_number, 1)
         when {
-            result is ToolResult.Pictures -> rememberPicture(result.files.first())?.let { Image(it, name, modifier) }
+            result is ToolResult.Pictures -> rememberPicture(result.files.first(), decode = ::decodeTop)?.let { Image(it, name, modifier) }
             result is ToolResult.Document && result.file.extension == "pdf" -> {
                 val pages = rememberPdf(result.file)
                 if (pages != null) PagePicture(pages, 0, 700, name, modifier)
