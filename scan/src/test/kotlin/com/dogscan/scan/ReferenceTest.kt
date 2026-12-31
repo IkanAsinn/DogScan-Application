@@ -58,10 +58,11 @@ class ReferenceTest {
                 val start = System.nanoTime()
                 val found = timed("find", python) { finder.find(photo) }
                 assertNotNull(name, found)
-                var page = timed("straighten", python) { straighten(photo, found!!.quad, 0.06f) }
-                page = timed("upright", python) { upright.turn(page) } ?: page
-                page = timed("flatten", python) { flattener.flatten(page) }
-                page = timed("level", python) { levelLines(page) } ?: page
+                var sheet = timed("straighten", python) { straighten(photo, found!!.quad, 0.06f) }
+                sheet = timed("upright", python) { upright.turn(sheet) } ?: sheet
+                sheet = timed("flatten", python) { flattener.flatten(sheet) }
+                sheet = timed("level", python) { levelLines(sheet) } ?: sheet
+                val page = timed("edges", python) { sheet.finished() }
                 val even = timed("even", python) { engine.evenLight(page) }
                 val clean = timed("clean", python) { engine.applyLook(even, page, Look.CLEAN) }
                 val bw = timed("bw", python) { engine.applyLook(even, page, Look.BLACK_WHITE) }

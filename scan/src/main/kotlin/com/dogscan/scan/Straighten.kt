@@ -2,16 +2,18 @@ package com.dogscan.scan
 
 import kotlin.math.max
 import org.opencv.core.Core
+import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.core.MatOfPoint2f
 import org.opencv.core.Point
+import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 
 private const val A4 = 297.0 / 210.0
 
 /** Perspective correction. [margin] > 0 keeps some background, for curved pages. */
-internal fun straighten(photo: Mat, quad: Quad, margin: Float): Mat = scoped {
+internal fun straighten(photo: Mat, quad: Quad, margin: Float): Sheet = scoped {
     var q = quad.points()
     if (margin != 0f) {
         val center = (q[0] + q[1] + q[2] + q[3]) * 0.25
@@ -33,9 +35,10 @@ internal fun straighten(photo: Mat, quad: Quad, margin: Float): Mat = scoped {
         Point(0.0, 0.0), Point(w.toDouble(), 0.0), Point(w.toDouble(), h.toDouble()), Point(0.0, h.toDouble()),
     ).own()
     val transform = Imgproc.getPerspectiveTransform(from, to).own()
-    Mat().also {
-        Imgproc.warpPerspective(
-            photo, it, transform, Size(w.toDouble(), h.toDouble()), Imgproc.INTER_CUBIC, Core.BORDER_REPLICATE,
-        )
-    }
+    val size = Size(w.toDouble(), h.toDouble())
+    val all = Mat(photo.size(), CvType.CV_8U, Scalar(255.0)).own()
+    Sheet(
+        Mat().also { Imgproc.warpPerspective(photo, it, transform, size, Imgproc.INTER_CUBIC, Core.BORDER_REPLICATE) },
+        Mat().also { Imgproc.warpPerspective(all, it, transform, size, Imgproc.INTER_NEAREST, Core.BORDER_CONSTANT) },
+    )
 }

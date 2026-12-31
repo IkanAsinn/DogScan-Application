@@ -48,12 +48,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -126,7 +123,7 @@ fun SlidesView(model: ViewerViewModel, content: Content.Pages, list: LazyGridSta
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Heading(stringResource(R.string.speaker_notes))
                 val note = notes.getOrNull(current).orEmpty()
-                Text(note.ifEmpty { stringResource(R.string.no_notes) }, color = DogColors.Muted, fontSize = 14.sp, lineHeight = 22.sp)
+                Text(note.ifEmpty { stringResource(R.string.no_notes) }, color = DogColors.Muted, style = MaterialTheme.typography.bodyMedium)
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { Heading(stringResource(R.string.all_slides)) }
@@ -136,7 +133,7 @@ fun SlidesView(model: ViewerViewModel, content: Content.Pages, list: LazyGridSta
             ) {
                 val outline = if (page == current) Modifier.border(3.dp, Color(0xFFC2500F)) else Modifier.border(1.dp, DogColors.Line)
                 SlideImage(model, content, page, Modifier.fillMaxWidth().then(outline))
-                Text(stringResource(R.string.slide_number, page + 1), color = DogColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.slide_number, page + 1), color = DogColors.Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

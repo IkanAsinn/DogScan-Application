@@ -1,5 +1,6 @@
 package com.dogscan.scan
 
+import com.dogscan.scan.Lighting.closedPaper
 import com.dogscan.scan.Lighting.paperLight
 import kotlin.math.max
 import kotlin.math.min
@@ -18,7 +19,9 @@ internal object Looks {
             Look.CLEAN -> {
                 val smooth = mat().also { Imgproc.bilateralFilter(even, it, 5, 18.0, 3.0) }
                 lut(smooth, curveTable(35, 232, 1.1), out)
-                if (keepInk) keepColor(even, out, page)
+                val pictures = pictures(page)
+                if (keepInk) keepColor(even, out, page, pictures)
+                if (pictures != null) keepPictures(even, out, pictures)
             }
             Look.GRAY -> {
                 val gray = lut(colorConverted(even, Imgproc.COLOR_BGR2GRAY), curveTable(20, 238))
@@ -33,10 +36,21 @@ internal object Looks {
                     )
                 }
                 Imgproc.cvtColor(bw, out, Imgproc.COLOR_GRAY2BGR)
-                if (keepInk) keepColor(even, out, page)
+                if (keepInk) keepColor(even, out, page, pictures(page))
             }
         }
         out
+    }
+
+    /** Printed photos on the page, at no more than 700 px, or null. */
+    private fun MatScope.pictures(page: Mat): Mat? =
+        pictureAreas(closedPaper(resized(page, min(1.0, 700.0 / max(page.cols(), page.rows())))))
+
+    /** Photos get the gentle curve of [Look.COLOR]: the strong one for text would eat their dark and light parts. */
+    private fun MatScope.keepPictures(even: Mat, out: Mat, pictures: Mat) {
+        val mask = resized(blurred(pictures, 1.5), out.cols(), out.rows())
+        val area = nonZeroBounds(mask) ?: return
+        blendInto(out.submat(area).own(), lut(even.submat(area).own(), curveTable(10, 246)), mask.submat(area).own())
     }
 
     /**
@@ -85,8 +99,10 @@ internal object Looks {
         Mat(1, values.size, CvType.CV_32F).own().also { it.put(0, 0, values) }
 
     /** Pale stamps and colored ink must survive the whitening, in their own color. Changes [out]. */
-    private fun MatScope.keepColor(even: Mat, out: Mat, page: Mat) {
-        val mask = resized(colorArea(page), out.cols(), out.rows())
+    private fun MatScope.keepColor(even: Mat, out: Mat, page: Mat, pictures: Mat?) {
+        val ink = colorArea(page)
+        if (pictures != null) ink.setTo(Scalar(0.0), pictures) // photos have their own colors
+        val mask = resized(ink, out.cols(), out.rows())
         // Stamps cover little of a page, so the full-size work is limited to where the mask is set.
         val area = nonZeroBounds(mask) ?: return
         val smooth = blurred(even.submat(area).own(), 0.8)
@@ -95,14 +111,14 @@ internal object Looks {
         // Held in eighths of a level in 16 bit, to stay precise without full-size float pictures.
         val boost = ShortArray(256) { Math.round((252 - max(246 - it, 0) * 1.6f) * 8).toShort() }
         val table = Mat(1, 256, CvType.CV_16S).own().also { it.put(0, 0, boost) }
-        val ink = lut(smooth, table)
+        val strong = lut(smooth, table)
         // grey + (ink - grey) * 1.8 written as one matrix.
         val own = 1.8f - 0.8f / 3
         val other = -0.8f / 3
         val saturate = Mat(3, 3, CvType.CV_32F).own()
         saturate.put(0, 0, floatArrayOf(own, other, other, other, own, other, other, other, own))
-        Core.transform(ink, ink, saturate)
-        val vivid = converted(ink, CvType.CV_8U, 1.0 / 8)
+        Core.transform(strong, strong, saturate)
+        val vivid = converted(strong, CvType.CV_8U, 1.0 / 8)
 
         val text = lut(even.submat(area).own(), curveTable(35, 232, 1.1)) // black text next to a stamp stays black
         Core.min(text, vivid, vivid)

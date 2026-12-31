@@ -2,7 +2,6 @@ package com.dogscan.app.library
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,10 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,13 +27,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -74,38 +71,44 @@ private val filters = listOf(
 
 @Composable
 fun HomeTab(state: HomeState, actions: HomeActions, picture: suspend (DocItem) -> ImageBitmap?, bottomSpace: PaddingValues) {
-    LazyVerticalGrid(
-        GridCells.Fixed(2), Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = bottomSpace.calculateBottomPadding()),
-        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+    LazyColumn(
+        Modifier.fillMaxSize().statusBarsPadding(),
+        contentPadding = PaddingValues(top = 12.dp, bottom = bottomSpace.calculateBottomPadding()),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) { Header(state, actions) }
+        item { Header(state, actions) }
         items(state.items, key = { it.id }) { item ->
-            DocumentCard(item, picture, { actions.onOpen(item) }, { actions.onShare(item) }, { actions.onRemove(item) })
+            DocumentRow(item, picture, { actions.onOpen(item) }, { actions.onShare(item) }, { actions.onRemove(item) })
         }
-        if (state.items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-            if (state.hasDocuments) Text(stringResource(R.string.no_matches), color = DogColors.Muted)
+        if (state.items.isEmpty()) item {
+            if (state.hasDocuments) Text(stringResource(R.string.no_matches), Modifier.padding(horizontal = 20.dp), color = DogColors.Muted)
             else EmptyHome(actions.onOpenFile)
         }
     }
 }
 
 @Composable
-private fun Header(state: HomeState, actions: HomeActions) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Image(painterResource(R.drawable.logo_mark), null, Modifier.size(46.dp))
+private fun Header(state: HomeState, actions: HomeActions) = Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        Modifier.padding(start = 20.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Image(painterResource(R.drawable.logo_mark), null, Modifier.size(32.dp))
         Text(stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        IconAction(R.drawable.ic_folder, stringResource(R.string.open_file), actions.onOpenFile)
     }
-    SearchField(state.query, actions.onQuery)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(Modifier.padding(horizontal = 20.dp)) { SearchField(state.query, actions.onQuery) }
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         filters.forEach { (kind, label) ->
             FilterButton(stringResource(label), state.filter == kind, { actions.onFilter(kind) })
         }
     }
     if (state.hasDocuments) Text(
         stringResource(if (state.query.isBlank()) R.string.recent else R.string.results),
-        Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+        Modifier.padding(start = 20.dp, top = 2.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
     )
 }
 
@@ -122,8 +125,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         onKeyboardAction = { focus.clearFocus() },
         decorator = { field ->
             Row(
-                Modifier.heightIn(min = 48.dp).clip(DogShapes.Main).background(Color.White)
-                    .border(1.dp, DogColors.Line, DogShapes.Main).padding(start = 14.dp),
+                Modifier.heightIn(min = 44.dp).clip(DogShapes.Main).background(DogColors.Segment).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 DogIcon(R.drawable.ic_search, size = 20.dp, tint = DogColors.Muted)
@@ -145,9 +147,7 @@ private fun EmptyHome(onOpenFile: () -> Unit) = Column(
     Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    Box(Modifier.size(88.dp).clip(DogShapes.Dialog).background(Color.White), contentAlignment = Alignment.Center) {
-        DogIcon(R.drawable.ic_file, size = 40.dp, tint = DogColors.Muted)
-    }
+    DogIcon(R.drawable.ic_file, size = 40.dp, tint = DogColors.Muted)
     Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     Text(stringResource(R.string.empty_text), color = DogColors.Muted, textAlign = TextAlign.Center)
     PrimaryButton(stringResource(R.string.open_file), onOpenFile, Modifier.padding(top = 8.dp), icon = R.drawable.ic_folder)

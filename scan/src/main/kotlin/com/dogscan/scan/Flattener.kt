@@ -1,13 +1,13 @@
 package com.dogscan.scan
 
-import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
 
 /** UVDoc (MIT). The model predicts a coarse grid; the warp itself runs on the full-size page. */
 internal class Flattener(private val model: OnnxModel) {
-    fun flatten(page: Mat): Mat = scoped {
+    fun flatten(sheet: Sheet): Sheet = scoped {
+        val page = sheet.picture
         val rgb = colorConverted(resized(page, WIDTH, HEIGHT, Imgproc.INTER_AREA), Imgproc.COLOR_BGR2RGB)
         val input = converted(rgb, CvType.CV_32F).toFloats()
         val grid = model.run(planar(input) { v, _ -> v / 255f }, 1, 3, HEIGHT.toLong(), WIDTH.toLong())
@@ -26,7 +26,7 @@ internal class Flattener(private val model: OnnxModel) {
         }
         val x = map(0, page.cols())
         val y = map(1, page.rows())
-        Mat().also { Imgproc.remap(page, it, x, y, Imgproc.INTER_CUBIC, Core.BORDER_REPLICATE) }
+        sheet.remapped(x, y)
     }
 
     private companion object {

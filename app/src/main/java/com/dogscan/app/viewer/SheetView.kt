@@ -91,7 +91,7 @@ private fun CellBar(selection: Selection?) {
         Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 44.dp).semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(selection?.address.orEmpty(), Modifier.widthIn(min = 56.dp).padding(horizontal = 6.dp), fontWeight = FontWeight.Bold,
+        Text(selection?.address.orEmpty(), Modifier.widthIn(min = 56.dp).padding(horizontal = 6.dp), fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, maxLines = 1)
         VerticalDivider(Modifier.fillMaxHeight(), color = DogColors.Line)
         SelectionContainer(Modifier.weight(1f)) {
@@ -243,7 +243,7 @@ private fun SheetTabs(state: SheetState) = Column(Modifier.fillMaxWidth().backgr
                 contentAlignment = Alignment.Center,
             ) {
                 Text(sheet.name, color = if (on) SelectedText else DogColors.Muted,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

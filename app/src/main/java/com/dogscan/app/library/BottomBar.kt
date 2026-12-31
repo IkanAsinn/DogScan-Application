@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,11 +36,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
@@ -72,7 +71,7 @@ fun LibraryBottomBar(tab: Tab, onTab: (Tab) -> Unit, onScan: () -> Unit, modifie
                     close()
                 }
                 drawPath(fill, Color.White)
-                drawPath(edge, Color(0xFFC3CAD2), style = Stroke(1.5.dp.toPx()))
+                drawPath(edge, DogColors.Border, style = Stroke(1.dp.toPx()))
             }
             Row(Modifier.padding(top = Rise + 12.dp).fillMaxWidth().padding(horizontal = 8.dp).height(52.dp)) {
                 TabButton(R.drawable.ic_home, stringResource(R.string.tab_home), tab == Tab.HOME) { onTab(Tab.HOME) }
@@ -106,13 +105,12 @@ private fun ScanButton(onClick: () -> Unit, modifier: Modifier) {
     Column(
         modifier.width(68.dp).clip(DogShapes.Main).clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(52.dp).background(DogColors.Yellow, CircleShape), contentAlignment = Alignment.Center) {
-            DogIcon(R.drawable.ic_scan, size = 26.dp, tint = DogColors.Ink)
+            DogIcon(R.drawable.ic_scan, size = 24.dp, tint = DogColors.Ink)
         }
-        Text(stringResource(R.string.scan), color = DogColors.Ink, fontSize = 14.sp, lineHeight = 18.sp,
-            fontWeight = FontWeight.ExtraBold)
+        Text(stringResource(R.string.scan), color = DogColors.Ink, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -123,6 +121,5 @@ private fun RowScope.TabButton(@DrawableRes icon: Int, text: String, selected: B
 ) {
     val color = if (selected) DogColors.Ink else DogColors.Muted
     DogIcon(icon, size = 22.dp, tint = color)
-    Text(text, color = color, fontSize = 12.sp, lineHeight = 16.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold)
+    Text(text, color = color, style = if (selected) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium)
 }

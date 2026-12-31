@@ -2,7 +2,9 @@ package com.dogscan.scan
 
 import java.io.Closeable
 import java.io.File
+import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.Scalar
 
 /**
  * Turns a photo of paper into a clean page. All pictures are 8-bit BGR. Functions never change their input
@@ -28,24 +30,24 @@ class ScanEngine(private val models: File) : Closeable {
     /** Cuts the page out, straightens it, optionally turns it upright and flattens curved paper. */
     fun cutPage(photo: Mat, quad: Quad, flatten: Boolean = true, upright: Boolean = true): Mat {
         // A quad covering the whole photo means "no page found": warping it would only invent borders.
-        var page = if (quad == Quad.whole(photo.cols(), photo.rows())) {
-            photo
-        } else {
-            // The margin gives the flattener room around curved edges.
-            straighten(photo, quad, if (flatten) FLATTEN_MARGIN else 0f)
-        }
+        val whole = quad == Quad.whole(photo.cols(), photo.rows())
+        if (whole && !flatten && !upright) return photo.clone()
+        var sheet = if (whole) Sheet(photo.clone(), Mat(photo.size(), CvType.CV_8U, Scalar(255.0)))
+        // The margin gives the flattener room around curved edges.
+        else straighten(photo, quad, if (flatten) FLATTEN_MARGIN else 0f)
+
         // Each full-size step is released as soon as the next one exists, to keep the peak memory low.
-        fun advance(next: Mat?) {
+        fun advance(next: Sheet?) {
             if (next == null) return
-            if (page !== photo) page.release()
-            page = next
+            sheet.release()
+            sheet = next
         }
-        if (upright) advance(this.upright.turn(page))
+        if (upright) advance(this.upright.turn(sheet))
         if (flatten) {
-            advance(flattener.flatten(page))
-            advance(levelLines(page))
+            advance(flattener.flatten(sheet))
+            advance(levelLines(sheet))
         }
-        return if (page === photo) photo.clone() else page
+        return sheet.finished().also { sheet.release() }
     }
 
     /** Removes shadows and tint. [strength] from 0 (as photographed) to 1. */

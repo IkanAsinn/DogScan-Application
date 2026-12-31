@@ -120,18 +120,15 @@ fun PagePicker(pages: PageDocument, selected: Set<Int>, onToggle: (Int) -> Unit,
 /** Icon tiles with names, four in a row on a phone. */
 @Composable
 fun ToolTiles(tools: List<Tool>, onTool: (Tool) -> Unit, modifier: Modifier = Modifier) =
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         tools.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { tool ->
                     Column(
-                        Modifier.weight(1f).clip(DogShapes.Main).clickable(role = Role.Button) { onTool(tool) }.padding(vertical = 4.dp),
+                        Modifier.weight(1f).clip(DogShapes.Main).clickable(role = Role.Button) { onTool(tool) }.padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Box(
-                            Modifier.size(48.dp).clip(DogShapes.Main).background(Color.White).border(1.dp, DogColors.Line, DogShapes.Main),
-                            contentAlignment = Alignment.Center,
-                        ) { DogIcon(tool.icon, size = 22.dp, tint = DogColors.Ink) }
+                        DogIcon(tool.icon, size = 26.dp, tint = DogColors.Ink)
                         Text(
                             stringResource(tool.title), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,

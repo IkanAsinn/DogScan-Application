@@ -20,7 +20,10 @@ import com.dogscan.app.library.FilesActions
 import com.dogscan.app.library.FilesTab
 import com.dogscan.app.library.HomeActions
 import com.dogscan.app.library.HomeState
+import com.dogscan.app.data.Settings
 import com.dogscan.app.library.HomeTab
+import com.dogscan.app.library.SettingsTab
+import com.dogscan.app.tools.ToolsTab
 import com.dogscan.app.library.LibraryScaffold
 import com.dogscan.app.library.Listing
 import com.dogscan.app.library.Tab
@@ -106,6 +109,17 @@ class ScreenshotTest {
             }
         }
         capture("folder")
+    }
+
+    @Test fun tools() {
+        show { LibraryScaffold(Tab.TOOLS, {}, {}) { space -> ToolsTab({}, space) } }
+        capture("tools")
+    }
+
+    @Test fun settings() {
+        val settings = Settings(ApplicationProvider.getApplicationContext())
+        show { LibraryScaffold(Tab.SETTINGS, {}, {}) { space -> SettingsTab(settings, {}, space) } }
+        capture("settings")
     }
 
     @Test fun about() {

@@ -1,5 +1,6 @@
 package com.dogscan.app.tools
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,11 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dogscan.app.R
+import com.dogscan.app.ui.DogShapes
 
 /** All tools in groups, the third tab of the home screen. */
 @Composable
@@ -38,7 +41,10 @@ fun ToolsTab(onTool: (Tool) -> Unit, bottomSpace: PaddingValues) = LazyColumn(
                 stringResource(group.title), Modifier.padding(horizontal = 4.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
-            ToolTiles(Tool.entries.filter { it.group == group }, onTool)
+            ToolTiles(
+                Tool.entries.filter { it.group == group }, onTool,
+                Modifier.background(Color.White, DogShapes.Main).padding(horizontal = 4.dp, vertical = 6.dp),
+            )
         }
     }
 }

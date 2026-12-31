@@ -22,7 +22,8 @@ private class Slope(val x: Double, val y: Double, val slope: Double, val weight:
  *
  * Returns null when there is too little text to measure or the fit would not help.
  */
-internal fun levelLines(page: Mat, longSide: Int = 1400): Mat? = scoped {
+internal fun levelLines(sheet: Sheet, longSide: Int = 1400): Sheet? = scoped {
+    val page = sheet.picture
     val scale = min(1.0, longSide.toDouble() / max(page.cols(), page.rows()))
     val gray = colorConverted(resized(page, scale), Imgproc.COLOR_BGR2GRAY)
     val width = gray.cols()
@@ -63,7 +64,7 @@ internal fun levelLines(page: Mat, longSide: Int = 1400): Mat? = scoped {
         before += q * abs(target[n])
         after += q * errors[n]
     }
-    if (after / total > 0.85 * before / total) null else shift(page, terms, coefficients, scale)
+    if (after / total > 0.85 * before / total) null else shift(sheet, terms, coefficients, scale)
 }
 
 private fun MatScope.textRuns(gray: Mat): Mat {
@@ -150,7 +151,8 @@ private fun solve(a: Array<DoubleArray>, b: DoubleArray): DoubleArray {
 }
 
 /** Moves every pixel vertically by the fitted surface. */
-private fun MatScope.shift(page: Mat, terms: List<Pair<Int, Int>>, coefficients: DoubleArray, scale: Double): Mat {
+private fun MatScope.shift(sheet: Sheet, terms: List<Pair<Int, Int>>, coefficients: DoubleArray, scale: Double): Sheet {
+    val page = sheet.picture
     val grid = linspace(-1.0, 1.0, GRID)
     val values = FloatArray(GRID * GRID) { n ->
         val x = grid[n % GRID]
@@ -166,7 +168,7 @@ private fun MatScope.shift(page: Mat, terms: List<Pair<Int, Int>>, coefficients:
     Core.add(y, surface, y)
     surface.release()
     val x = mat().also { Core.repeat(row, page.rows(), 1, it) }
-    return Mat().also { Imgproc.remap(page, it, x, y, Imgproc.INTER_CUBIC, Core.BORDER_REPLICATE) }
+    return sheet.remapped(x, y)
 }
 
 private const val GRID = 65

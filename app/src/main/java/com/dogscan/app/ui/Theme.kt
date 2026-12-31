@@ -17,20 +17,21 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 
-/** Colors of the approved design. */
+/** A quiet palette of ink and white. [Yellow] is kept for the scan button, the shutter and the mark of what is chosen. */
 object DogColors {
     val Ink = Color(0xFF14181F)
-    val Background = Color(0xFFF4F6F8)
-    val ViewerBackground = Color(0xFFEDF0F3)
-    val Muted = Color(0xFF545D69)
-    val Line = Color(0xFFD9DEE4)
+    val Background = Color(0xFFF6F7F8)
+    val ViewerBackground = Color(0xFFECEEF1)
+    val Muted = Color(0xFF5C6570)
+    val Line = Color(0xFFE3E6EA)
+    val Border = Color(0xFFCDD3D9)
     val Yellow = Color(0xFFFFD12E)
     val Dark = Color(0xFF0E1116)
     val DarkPanel = Color(0xFF232A33)
     val DarkButton = Color(0xFF2A313B)
     val DarkSelected = Color(0xFF4A5462)
     val DarkMuted = Color(0xFFB8C0CA)
-    val Segment = Color(0xFFE3E7EC)
+    val Segment = Color(0xFFEAEDF0)
     val Word = Color(0xFF1F5FBF)
     val WordTint = Color(0xFFE3EAF4)
     val Excel = Color(0xFF176B3E)
@@ -41,38 +42,38 @@ object DogColors {
     val PdfTint = Color(0xFFF3E4E3)
 }
 
-/** Corner rule: pages 0, filters and small buttons 8, main buttons, cards and inputs 12, sheets and dialogs 16. */
+/** Corner rule: pages 0, small things 6, buttons, cards and inputs 8, sheets and dialogs 12. */
 object DogShapes {
-    val Small = RoundedCornerShape(8.dp)
-    val Main = RoundedCornerShape(12.dp)
-    val Dialog = RoundedCornerShape(16.dp)
-    val Sheet = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    val Small = RoundedCornerShape(6.dp)
+    val Main = RoundedCornerShape(8.dp)
+    val Dialog = RoundedCornerShape(12.dp)
+    val Sheet = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun jakarta(weight: Int) = Font(
-    R.font.plus_jakarta_sans, FontWeight(weight),
+private fun inter(weight: Int) = Font(
+    R.font.inter, FontWeight(weight),
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-val Jakarta = FontFamily(jakarta(400), jakarta(500), jakarta(600), jakarta(700), jakarta(800))
+val Inter = FontFamily(inter(400), inter(500), inter(600))
 
 private fun style(size: Int, weight: Int, line: Float = 1.4f, spacing: Float = 0f) = TextStyle(
-    fontFamily = Jakarta, fontSize = size.sp, fontWeight = FontWeight(weight),
+    fontFamily = Inter, fontSize = size.sp, fontWeight = FontWeight(weight),
     lineHeight = (size * line).sp, letterSpacing = spacing.em,
 )
 
 private val DogTypography = Typography(
-    headlineMedium = style(28, 800, 1.2f, -0.03f), // app name
-    titleLarge = style(17, 700, 1.3f), // screen title
-    titleMedium = style(16, 700), // section title, main button
-    titleSmall = style(14, 700),
+    headlineMedium = style(22, 600, 1.25f, -0.015f), // app name and tab titles
+    titleLarge = style(17, 600, 1.3f, -0.01f), // screen title
+    titleMedium = style(15, 600), // section title
+    titleSmall = style(14, 500), // buttons, names in lists
     bodyLarge = style(15, 400),
     bodyMedium = style(14, 400),
     bodySmall = style(12, 400),
-    labelLarge = style(14, 600), // chips and small buttons
-    labelMedium = style(12, 600), // bottom bar
-    labelSmall = style(12, 700),
+    labelLarge = style(13, 500), // chips and small buttons
+    labelMedium = style(11, 400, 1.3f), // under icons
+    labelSmall = style(11, 500, 1.3f), // under the chosen icon
 )
 
 @Composable

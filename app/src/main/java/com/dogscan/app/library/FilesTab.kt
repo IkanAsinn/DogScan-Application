@@ -18,25 +18,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 import com.dogscan.app.data.Folder
 import com.dogscan.app.data.FolderEntry
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
-import com.dogscan.app.ui.DogShapes
 import com.dogscan.app.ui.IconAction
-import com.dogscan.app.ui.OutlineButton
-import com.dogscan.app.ui.PrimaryButton
 import com.dogscan.app.ui.ScreenHeader
 
 class FilesActions(
@@ -59,16 +53,14 @@ fun FilesTab(folders: List<Folder>, folderName: String?, listing: Listing, actio
         )
         LazyColumn(
             Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottomSpace.calculateBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = bottomSpace.calculateBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             if (folderName == null) {
+                item { FileRow(R.drawable.ic_file, DogColors.Ink, stringResource(R.string.open_file), null, actions.onOpenFile) }
+                item { FileRow(R.drawable.ic_plus, DogColors.Ink, stringResource(R.string.add_folder), null, actions.onAddFolder) }
                 item {
-                    PrimaryButton(stringResource(R.string.open_file), actions.onOpenFile, Modifier.fillMaxWidth(), icon = R.drawable.ic_file)
-                }
-                item { OutlineButton(stringResource(R.string.add_folder), actions.onAddFolder, Modifier.fillMaxWidth(), icon = R.drawable.ic_plus) }
-                item {
-                    Text(stringResource(R.string.folders), Modifier.padding(top = 12.dp).semantics { heading() },
+                    Text(stringResource(R.string.folders), Modifier.padding(start = 20.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
                         style = MaterialTheme.typography.titleMedium)
                 }
                 if (folders.isEmpty()) item { Note(stringResource(R.string.folders_empty)) }
@@ -94,20 +86,20 @@ fun FilesTab(folders: List<Folder>, folderName: String?, listing: Listing, actio
 }
 
 @Composable
-private fun Note(text: String) = Text(text, color = DogColors.Muted)
+private fun Note(text: String) = Text(text, Modifier.padding(horizontal = 20.dp), color = DogColors.Muted)
 
 @Composable
 private fun FileRow(
     icon: Int, tint: Color, name: String, type: String?, onClick: () -> Unit, trailing: @Composable () -> Unit = {},
 ) = Row(
-    Modifier.fillMaxWidth().clip(DogShapes.Main).background(Color.White).clickable(role = Role.Button, onClick = onClick)
-        .heightIn(min = 60.dp).padding(start = 14.dp, end = 4.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Modifier.fillMaxWidth().background(Color.White).clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 56.dp).padding(start = 20.dp, end = 8.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
 ) {
-    DogIcon(icon, tint = tint)
+    DogIcon(icon, size = 22.dp, tint = tint)
     Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-        Text(name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (type != null) Text(type, color = tint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (type != null) Text(type, color = DogColors.Muted, style = MaterialTheme.typography.bodySmall)
     }
     trailing()
 }

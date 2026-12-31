@@ -9,7 +9,8 @@ import org.opencv.core.Rect
 /** PP-LCNet_x1_0_doc_ori (Apache-2.0): is the page turned by 0, 90, 180 or 270 degrees? */
 internal class Upright(private val model: OnnxModel) {
     /** The turned page, or null if it is already upright. */
-    fun turn(page: Mat): Mat? = scoped {
+    fun turn(sheet: Sheet): Sheet? = scoped {
+        val page = sheet.picture
         val scale = 256.0 / min(page.cols(), page.rows())
         val small = resized(page, scale)
         val crop = small.submat(Rect((small.cols() - SIZE) / 2, (small.rows() - SIZE) / 2, SIZE, SIZE)).own()
@@ -21,7 +22,8 @@ internal class Upright(private val model: OnnxModel) {
             3 -> Core.ROTATE_90_CLOCKWISE
             else -> null
         }
-        if (rotation == null) null else Mat().also { Core.rotate(page, it, rotation) }
+        if (rotation == null) null
+        else Sheet(Mat().also { Core.rotate(page, it, rotation) }, Mat().also { Core.rotate(sheet.inside, it, rotation) })
     }
 
     private companion object {

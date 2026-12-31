@@ -1,7 +1,6 @@
 package com.dogscan.app.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,17 +18,23 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -79,64 +84,86 @@ fun ScreenHeader(
     actions()
 }
 
-/** The one yellow button that moves the user forward. As wide as its text: it sits at the right end of an [ActionBar]. */
+/** The one filled button that moves the user forward. As wide as its text: it sits at the right end of an [ActionBar]. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true) =
-    FilledButton(text, onClick, modifier.height(44.dp), DogColors.Yellow, DogColors.Ink, icon, enabled)
+    FilledButton(text, onClick, modifier, DogColors.Ink, Color.White, icon, enabled)
 
-/** Dark or gray button next to or instead of the yellow one. */
+/** The same button in other colors, for dark screens. */
 @Composable
 fun SecondaryButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null,
     container: Color = DogColors.Ink, content: Color = Color.White, enabled: Boolean = true,
-) = FilledButton(text, onClick, modifier.height(44.dp), container, content, icon, enabled)
+) = FilledButton(text, onClick, modifier, container, content, icon, enabled)
 
 @Composable
 private fun FilledButton(
     text: String, onClick: () -> Unit, modifier: Modifier, container: Color, content: Color, @DrawableRes icon: Int?, enabled: Boolean,
 ) = Row(
-    modifier.alpha(if (enabled) 1f else .45f).clip(DogShapes.Main).background(container)
-        .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
+    // 40 dp to look at, 48 dp to touch.
+    modifier.minimumInteractiveComponentSize().height(40.dp).alpha(if (enabled) 1f else .38f).clip(DogShapes.Main).background(container)
+        .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
 ) {
-    if (icon != null) DogIcon(icon, size = 20.dp, tint = content)
+    if (icon != null) DogIcon(icon, size = 18.dp, tint = content)
     Text(text, color = content, style = MaterialTheme.typography.titleSmall, maxLines = 1)
 }
 
-/** White button with a thin dark border. */
+/** White button with a thin border. */
 @Composable
 fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) = Row(
-    modifier.height(44.dp).clip(DogShapes.Main).border(BorderStroke(1.dp, DogColors.Ink), DogShapes.Main)
-        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
+    modifier.minimumInteractiveComponentSize().height(40.dp).clip(DogShapes.Main).background(Color.White)
+        .border(1.dp, DogColors.Border, DogShapes.Main).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
 ) {
-    if (icon != null) DogIcon(icon, size = 20.dp, tint = DogColors.Ink)
+    if (icon != null) DogIcon(icon, size = 18.dp, tint = DogColors.Ink)
     Text(text, color = DogColors.Ink, style = MaterialTheme.typography.titleSmall, maxLines = 1)
 }
 
 /** Filter chip: dark when selected. */
 @Composable
 fun FilterButton(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
-    modifier.height(44.dp).clip(DogShapes.Small).background(if (selected) DogColors.Ink else Color.White)
-        .border(1.dp, if (selected) DogColors.Ink else DogColors.Line, DogShapes.Small)
-        .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
+    modifier.minimumInteractiveComponentSize().height(32.dp).widthIn(min = 48.dp).clip(DogShapes.Small).background(if (selected) DogColors.Ink else Color.White)
+        .border(1.dp, if (selected) DogColors.Ink else DogColors.Border, DogShapes.Small)
+        .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
 ) { Text(text, color = if (selected) Color.White else DogColors.Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
 /** Two or more equal choices in one track, for example "Same as PC" and "Reading view". */
 @Composable
 fun SegmentedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, dark: Boolean = false) = Row(
-    modifier.fillMaxWidth().clip(DogShapes.Main).background(if (dark) DogColors.DarkPanel else DogColors.Segment).padding(4.dp),
+    modifier.fillMaxWidth().clip(DogShapes.Main).background(if (dark) DogColors.DarkPanel else DogColors.Segment).padding(3.dp),
 ) {
     options.forEachIndexed { index, text ->
         val on = index == selected
         Box(
-            Modifier.weight(1f).height(40.dp).clip(DogShapes.Small)
+            Modifier.weight(1f).height(36.dp).clip(DogShapes.Small)
                 .background(if (!on) Color.Transparent else if (dark) DogColors.DarkSelected else Color.White)
                 .selectable(on, role = Role.RadioButton) { onSelect(index) },
             contentAlignment = Alignment.Center,
-        ) { Text(text, color = if (dark) Color.White else DogColors.Ink, style = MaterialTheme.typography.titleSmall, maxLines = 1) }
+        ) { Text(text, color = if (dark) Color.White else DogColors.Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
     }
+}
+
+/** A thin line with a small round handle. Give it a name with `Modifier.semantics { contentDescription = … }`. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DogSlider(
+    value: Float, onValueChange: (Float) -> Unit, modifier: Modifier = Modifier, onValueChangeFinished: (() -> Unit)? = null,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f, dark: Boolean = false,
+) {
+    val state = remember(valueRange) { SliderState(value, trackRange = valueRange) }
+    state.value = value
+    val part = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+    Slider(
+        state, onValueChange, modifier.height(44.dp), onValueChangeFinished = onValueChangeFinished,
+        thumb = { Box(Modifier.size(18.dp).shadow(2.dp, CircleShape).background(Color.White, CircleShape).border(1.5.dp, DogColors.Ink, CircleShape)) },
+        track = {
+            Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(if (dark) DogColors.DarkSelected else DogColors.Border)) {
+                Box(Modifier.fillMaxWidth(part).height(3.dp).background(if (dark) Color.White else DogColors.Ink))
+            }
+        },
+    )
 }
 
 /**
@@ -153,7 +180,7 @@ fun ActionBar(
     // A fixed height, so very large system fonts stop growing at 130 %.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
         Row(
-            Modifier.navigationBarsPadding().fillMaxWidth().height(64.dp).padding(start = 8.dp, end = 16.dp),
+            Modifier.navigationBarsPadding().fillMaxWidth().height(60.dp).padding(start = 8.dp, end = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp), content = tools)
@@ -167,9 +194,9 @@ fun ActionBar(
 fun ToolAction(
     @DrawableRes icon: Int, text: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, enabled: Boolean = true,
 ) = Column(
-    modifier.widthIn(min = 60.dp).height(52.dp).alpha(if (enabled) 1f else .4f).clip(DogShapes.Small)
+    modifier.widthIn(min = 56.dp).height(52.dp).alpha(if (enabled) 1f else .4f).clip(DogShapes.Small)
         .clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 6.dp),
-    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     val tint = if (selected) DogColors.Ink else DogColors.Muted
     DogIcon(icon, size = 20.dp, tint = tint)
@@ -181,7 +208,7 @@ fun ToolAction(
 fun RowScope.BarAction(@DrawableRes icon: Int, text: String, onClick: () -> Unit, selected: Boolean = false, color: Color? = null) = Column(
     Modifier.weight(1f).height(56.dp).clip(DogShapes.Small)
         .clickable(role = Role.Button, onClick = onClick),
-    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     val tint = color ?: if (selected) DogColors.Ink else DogColors.Muted
     DogIcon(icon, size = 22.dp, tint = tint)

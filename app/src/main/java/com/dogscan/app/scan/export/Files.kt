@@ -1,7 +1,7 @@
 package com.dogscan.app.scan.export
 
-import android.graphics.BitmapFactory
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
