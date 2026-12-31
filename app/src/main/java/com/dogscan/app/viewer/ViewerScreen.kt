@@ -51,7 +51,6 @@ import com.dogscan.app.ui.BarAction
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.IconAction
 import com.dogscan.app.ui.ScreenHeader
-import com.dogscan.app.ui.SegmentedChoice
 import kotlinx.coroutines.launch
 
 @Composable
@@ -128,21 +127,20 @@ fun ViewerContent(
             Column(Modifier.background(DogColors.Surface)) {
                 ScreenHeader(item?.name.orEmpty(), subtitle(model), onBack) {
                     if (searchable) IconAction(R.drawable.ic_search, stringResource(R.string.search_document), model::openSearch)
-                    if (item != null) MoreMenu({ showDetails = true }, { onRemove(item) })
+                    if (item != null) MoreMenu({ showDetails = true }, { onRemove(item) }) { close ->
+                        if (word && content is Content.Pages) DropdownMenuItem(
+                            { Text(stringResource(if (model.reading) R.string.page_view else R.string.reading_view)) },
+                            {
+                                close()
+                                webSearch = WebSearch()
+                                model.showReading(!model.reading)
+                            },
+                        )
+                    }
                 }
                 HorizontalDivider(color = DogColors.Line)
             }
         }
-        if (word && content is Content.Pages) SegmentedChoice(
-            listOf(stringResource(R.string.same_as_pc), stringResource(R.string.reading_view)),
-            if (model.reading) 1 else 0,
-            {
-                webSearch = WebSearch()
-                model.showReading(it == 1)
-            },
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        )
-
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (content) {
                 Content.Loading -> Loading()
@@ -267,10 +265,11 @@ private fun subtitle(model: ViewerViewModel): String? = when (val content = mode
 }
 
 @Composable
-private fun MoreMenu(onDetails: () -> Unit, onRemove: () -> Unit) = Box {
+private fun MoreMenu(onDetails: () -> Unit, onRemove: () -> Unit, first: @Composable (close: () -> Unit) -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     IconAction(R.drawable.ic_more, stringResource(R.string.more_options), { open = true })
     DropdownMenu(open, onDismissRequest = { open = false }) {
+        first { open = false }
         DropdownMenuItem({ Text(stringResource(R.string.file_details)) }, { open = false; onDetails() })
         DropdownMenuItem({ Text(stringResource(R.string.remove_recent)) }, { open = false; onRemove() })
     }

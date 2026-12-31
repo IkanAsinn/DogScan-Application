@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -170,6 +171,7 @@ class ScreenshotTest {
 
     @Test fun wordReading() {
         viewer("Training proposal.docx")
+        rule.onNodeWithContentDescription("More options").performClick()
         rule.onNodeWithText("Reading view").performClick()
         capture("word_reading")
     }

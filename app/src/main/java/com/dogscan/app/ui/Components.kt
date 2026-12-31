@@ -129,7 +129,7 @@ fun FilterButton(text: String, selected: Boolean, onClick: () -> Unit, modifier:
     contentAlignment = Alignment.Center,
 ) { Text(text, color = if (selected) DogColors.OnInk else DogColors.Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
-/** Two or more equal choices in one track, for example "Same as PC" and "Reading view". */
+/** Two or more equal choices in one track, for example "Light" and "Dark". */
 @Composable
 fun SegmentedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, dark: Boolean = false) = Row(
     modifier.fillMaxWidth().clip(DogShapes.Main).background(if (dark) DogColors.DarkPanel else DogColors.Segment).padding(3.dp),
