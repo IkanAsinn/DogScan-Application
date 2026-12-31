@@ -37,6 +37,7 @@ private val components = listOf(
     Component("PP-LCNet (page orientation model)", "Apache License 2.0", "https://github.com/PaddlePaddle/PaddleOCR"),
     Component("UVDoc (page unwarping model)", "MIT License", "https://github.com/tanguymagne/UVDoc"),
     Component("PdfBox-Android", "Apache License 2.0", "https://github.com/TomRoush/PdfBox-Android"),
+    Component("ZXing", "Apache License 2.0", "https://github.com/zxing/zxing"),
     Component("AndroidX and Jetpack Compose", "Apache License 2.0", "https://android.googlesource.com/platform/frameworks/support/"),
     Component("Inter (font)", "SIL Open Font License 1.1", "https://github.com/rsms/inter"),
     Component("Material Symbols (icons)", "Apache License 2.0", "https://github.com/google/material-design-icons"),
