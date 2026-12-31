@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import com.dogscan.app.scan.session.Half
 import com.dogscan.scan.FoundPage
+import com.dogscan.scan.Look
 import com.dogscan.scan.ScanEngine
 import java.io.File
 import org.opencv.android.OpenCVLoader
@@ -65,7 +66,8 @@ class OpenCvImaging private constructor(private val context: Context) : Imaging 
         try {
             val scale = maxSide.toDouble() / maxOf(page.cols(), page.rows())
             if (scale < 1) page = page.replacedBy { Imgproc.resize(page, it, Size(), scale, scale, Imgproc.INTER_AREA) }
-            engine.evenLight(page, finish.strength).use { even ->
+            if (finish.look == Look.NONE) write(page, out)
+            else engine.evenLight(page, finish.strength).use { even ->
                 engine.applyLook(even, page, finish.look, finish.keepInk).use { write(it, out) }
             }
         } finally {

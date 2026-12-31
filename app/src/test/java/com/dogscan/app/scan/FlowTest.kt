@@ -5,6 +5,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.dogscan.app.data.Settings
 import com.dogscan.app.scan.export.ExportOptions
 import com.dogscan.app.scan.export.Exporter
 import com.dogscan.app.scan.export.ImageType
@@ -64,7 +65,7 @@ class FlowTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun model(state: SavedStateHandle = SavedStateHandle(), worker: CoroutineDispatcher = Dispatchers.Unconfined) =
-        ScanViewModel(state, SessionStore(File(temp.root, "scans")), imaging, Exporter(context, reader), documents, worker)
+        ScanViewModel(state, SessionStore(File(temp.root, "scans")), imaging, Exporter(context, reader), documents, Settings(context), worker)
 
     private fun ScanViewModel.capture(mode: ScanMode) =
         captureFile().also { Samples.photo().saveJpeg(it) }.let { captured(it, mode) }

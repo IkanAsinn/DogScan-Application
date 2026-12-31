@@ -14,8 +14,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
-import androidx.navigation.navigation
 import com.dogscan.app.R
 import com.dogscan.app.Routes
 import com.dogscan.app.container
@@ -25,6 +25,7 @@ import com.dogscan.app.scan.export.Exporter
 import com.dogscan.app.scan.export.MlKitTextReader
 import com.dogscan.app.scan.imaging.OpenCvImaging
 import com.dogscan.app.scan.screens.BusyOverlay
+import com.dogscan.app.scan.session.ScanMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
 private const val CAMERA = "scan/camera"
@@ -38,7 +39,14 @@ val DARK_SCREENS = setOf(CAMERA, TWO_SHOTS, CROP)
 
 /** Camera, crop, lighting, pages and export. [onFinish] gets the saved PDF, or null when the user left or saved images. */
 fun NavGraphBuilder.scanGraph(nav: NavController, onFinish: (DocItem?) -> Unit) =
-    navigation(startDestination = CAMERA, route = Routes.SCAN) {
+    navigation(
+        startDestination = CAMERA, route = Routes.SCAN,
+        // The ViewModel reads these by the same names.
+        arguments = listOf(
+            navArgument("mode") { defaultValue = ScanMode.SINGLE.name },
+            navArgument("import") { type = NavType.BoolType; defaultValue = false },
+        ),
+    ) {
         fun screen(route: String, content: @Composable (ScanViewModel, NavBackStackEntry) -> Unit) =
             composable(route, arguments = arguments(route)) { entry ->
                 val vm = scanViewModel(nav, entry)
@@ -111,6 +119,7 @@ private fun scanViewModel(nav: NavController, entry: NavBackStackEntry): ScanVie
                 ScanViewModel(
                     createSavedStateHandle(), ScanViewModel.sessions(context), OpenCvImaging.get(context),
                     Exporter(context, MlKitTextReader()), context.container.documents,
+                    context.container.settings,
                 )
             }
         },

@@ -74,10 +74,12 @@ fun LibraryBottomBar(tab: Tab, onTab: (Tab) -> Unit, onScan: () -> Unit, modifie
                 drawPath(fill, Color.White)
                 drawPath(edge, Color(0xFFC3CAD2), style = Stroke(1.5.dp.toPx()))
             }
-            Row(Modifier.padding(top = Rise + 12.dp).fillMaxWidth().padding(horizontal = 20.dp).height(52.dp)) {
+            Row(Modifier.padding(top = Rise + 12.dp).fillMaxWidth().padding(horizontal = 8.dp).height(52.dp)) {
                 TabButton(R.drawable.ic_home, stringResource(R.string.tab_home), tab == Tab.HOME) { onTab(Tab.HOME) }
-                Box(Modifier.weight(1f))
                 TabButton(R.drawable.ic_folder, stringResource(R.string.tab_files), tab == Tab.FILES) { onTab(Tab.FILES) }
+                Box(Modifier.width(84.dp))
+                TabButton(R.drawable.ic_tools, stringResource(R.string.tab_tools), tab == Tab.TOOLS) { onTab(Tab.TOOLS) }
+                TabButton(R.drawable.ic_settings, stringResource(R.string.tab_settings), tab == Tab.SETTINGS) { onTab(Tab.SETTINGS) }
             }
             ScanButton(onScan, Modifier.align(Alignment.TopCenter).offset(y = Rise - 20.dp))
         }

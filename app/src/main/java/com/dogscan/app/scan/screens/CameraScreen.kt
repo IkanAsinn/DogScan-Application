@@ -247,7 +247,10 @@ private fun NoCamera(access: CameraAccess, actions: CameraActions) = Column(
 @Composable
 private fun Modes(ui: CameraUi, actions: CameraActions) = Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
-        val names = listOf(R.string.scan_mode_single, R.string.scan_mode_batch, R.string.scan_mode_book, R.string.scan_mode_id)
+        val names = listOf(
+            R.string.scan_mode_single, R.string.scan_mode_batch, R.string.scan_mode_book, R.string.scan_mode_id,
+            R.string.tool_slides, R.string.tool_whiteboard,
+        )
         ScanMode.entries.forEach { mode ->
             val on = mode == ui.mode
             Box(

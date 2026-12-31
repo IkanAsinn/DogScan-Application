@@ -6,20 +6,21 @@ import com.dogscan.scan.Quad
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-enum class ScanMode { SINGLE, BATCH, BOOK, ID_CARD }
+enum class ScanMode { SINGLE, BATCH, BOOK, ID_CARD, SLIDES, WHITEBOARD }
 
 enum class Half { LEFT, RIGHT }
 
 /**
  * One original photo of a page. [corners] holds x, y of the four corners in pixels of the upright photo,
  * or null while the page has not been looked for yet. [flatten] is off when the whole photo is used.
+ * [flat] marks a screen or a board, which is never bent like paper.
  */
 @Serializable
-data class Shot(val photo: String, val corners: List<Float>? = null, val flatten: Boolean = true) {
+data class Shot(val photo: String, val corners: List<Float>? = null, val flatten: Boolean = true, val flat: Boolean = false) {
     val quad: Quad?
         get() = corners?.let { c -> Quad(Corner(c[0], c[1]), Corner(c[2], c[3]), Corner(c[4], c[5]), Corner(c[6], c[7])) }
 
-    fun with(quad: Quad, flatten: Boolean = true) =
+    fun with(quad: Quad, flatten: Boolean = !flat) =
         copy(corners = quad.corners.flatMap { listOf(it.x, it.y) }, flatten = flatten)
 }
 

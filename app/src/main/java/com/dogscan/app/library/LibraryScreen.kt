@@ -24,18 +24,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dogscan.app.R
+import com.dogscan.app.container
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.decodeImage
 import com.dogscan.app.data.shareDocument
 import com.dogscan.app.data.supportedMimeTypes
+import com.dogscan.app.tools.Tool
+import com.dogscan.app.tools.ToolsTab
 import com.dogscan.app.ui.DogColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Home and Files tabs with the bottom bar. */
+/** The four tabs with the bottom bar. */
 @Composable
-fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit) {
+fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) -> Unit) {
     val model: LibraryViewModel = viewModel()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -59,6 +62,7 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit) {
         AboutScreen { model.showAbout = false }
         return
     }
+    BackHandler(model.tab == Tab.TOOLS || model.tab == Tab.SETTINGS) { model.tab = Tab.HOME }
     BackHandler(model.tab == Tab.FILES) { if (model.path.isEmpty()) model.tab = Tab.HOME else model.leaveFolder() }
 
     LibraryScaffold(model.tab, { model.tab = it }, onScan) { space ->
@@ -77,7 +81,6 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit) {
                     },
                     onRemove = model::remove,
                     onOpenFile = pickFile,
-                    onAbout = { model.showAbout = true },
                 ),
                 picture = { item ->
                     val file = model.documents.thumbnail(item)
@@ -103,11 +106,13 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit) {
                 ),
                 bottomSpace = space,
             )
+            Tab.TOOLS -> ToolsTab({ if (it == Tool.IMPORT_FILES) pickFile() else onTool(it) }, space)
+            Tab.SETTINGS -> SettingsTab(context.container.settings, { model.showAbout = true }, space)
         }
     }
 }
 
-/** The page behind both tabs: [content] scrolls under the bottom bar and gets the space to leave free. */
+/** The page behind the tabs: [content] scrolls under the bottom bar and gets the space to leave free. */
 @Composable
 fun LibraryScaffold(tab: Tab, onTab: (Tab) -> Unit, onScan: () -> Unit, content: @Composable (PaddingValues) -> Unit) =
     Box(Modifier.fillMaxSize().background(DogColors.Background)) {

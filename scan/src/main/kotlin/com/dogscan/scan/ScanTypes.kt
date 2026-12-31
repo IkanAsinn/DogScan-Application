@@ -23,4 +23,5 @@ data class FoundPage(val quad: Quad, val confidence: Float) {
     companion object { const val SURE = 0.5f }
 }
 
-enum class Look { CLEAN, COLOR, GRAY, BLACK_WHITE }
+/** [NONE] leaves the page as it was photographed. */
+enum class Look { NONE, CLEAN, COLOR, GRAY, BLACK_WHITE }

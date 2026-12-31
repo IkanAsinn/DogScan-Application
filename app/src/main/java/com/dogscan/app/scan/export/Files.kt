@@ -15,9 +15,9 @@ fun safeName(name: String, fallback: String) =
 fun imageName(name: String, type: ImageType, index: Int, count: Int) =
     if (count == 1) "$name.${type.extension}" else "$name ${index + 1}.${type.extension}"
 
-/** Writes the rendered JPEG in the wanted [type]. */
+/** Writes a picture file in the wanted [type]. */
 fun writeImage(picture: File, type: ImageType, out: File) {
-    if (type == ImageType.JPG) {
+    if (picture.extension == type.extension || type == ImageType.JPG) {
         picture.copyTo(out, overwrite = true)
         return
     }

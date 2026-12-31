@@ -177,6 +177,14 @@ fun CameraRoute(vm: ScanViewModel, onTwoShots: () -> Unit, onPages: () -> Unit, 
         vm.import(uris.map { uri -> { checkNotNull(resolver.openInputStream(uri)) } }, ScanMode.valueOf(vm.mode))
     }
 
+    val pickPictures = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    LaunchedEffect(Unit) {
+        if (vm.startWithImport) {
+            vm.startWithImport = false
+            pickPictures()
+        }
+    }
+
     fun leave() {
         if (vm.hasWork || capturing) {
             closing = true
@@ -210,7 +218,7 @@ fun CameraRoute(vm: ScanViewModel, onTwoShots: () -> Unit, onPages: () -> Unit, 
             mode = { vm.mode = it.name },
             capture = { shoot(outline) },
             twoShots = ::shootTwice,
-            import = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            import = pickPictures,
             pages = onPages,
             allow = {
                 if (!refused) permission.launch(Manifest.permission.CAMERA)

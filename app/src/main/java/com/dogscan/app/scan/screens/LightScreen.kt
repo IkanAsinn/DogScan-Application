@@ -1,5 +1,6 @@
 package com.dogscan.app.scan.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -116,14 +117,22 @@ fun LightScreen(before: ImageBitmap?, after: ImageBitmap?, look: Look, strength:
         }
     }
 
+@StringRes
+fun nameOf(look: Look) = when (look) {
+    Look.NONE -> R.string.scan_look_none
+    Look.CLEAN -> R.string.scan_look_clean
+    Look.COLOR -> R.string.scan_look_color
+    Look.GRAY -> R.string.scan_look_gray
+    Look.BLACK_WHITE -> R.string.scan_look_bw
+}
+
 @Composable
 private fun Filters(selected: Look, onSelect: (Look) -> Unit) = Row(
     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
 ) {
-    val names = listOf(R.string.scan_look_clean, R.string.scan_look_color, R.string.scan_look_gray, R.string.scan_look_bw)
     Look.entries.forEach { look ->
-        FilterButton(stringResource(names[look.ordinal]), look == selected, { onSelect(look) })
+        FilterButton(stringResource(nameOf(look)), look == selected, { onSelect(look) })
     }
 }
 

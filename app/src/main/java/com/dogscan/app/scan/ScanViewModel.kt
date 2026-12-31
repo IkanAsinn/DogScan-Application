@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.dogscan.app.R
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.DocumentRepository
+import com.dogscan.app.data.Settings
 import com.dogscan.app.scan.camera.AutoCapture
 import com.dogscan.app.scan.camera.Flash
 import com.dogscan.app.scan.export.ExportOptions
@@ -67,6 +68,7 @@ class ScanViewModel(
     private val imaging: Imaging,
     private val exporter: Exporter,
     private val documents: DocumentRepository,
+    private val settings: Settings,
     private val worker: CoroutineDispatcher = scanWorker,
 ) : ViewModel() {
     /** For the live outline; it blocks, so only call it from a background thread. */
@@ -98,8 +100,11 @@ class ScanViewModel(
         private set
 
     var mode by saved("mode", ScanMode.SINGLE.name)
-    var autoOn by saved("auto", true)
+    var autoOn by saved("auto", settings.autoCapture)
     var flashName by saved("flash", Flash.OFF.name)
+
+    /** Opens the gallery first; turned off once that is done. */
+    var startWithImport by saved("import", false)
 
     /** The front of an ID card waiting for its back. */
     var frontPhoto by saved<String?>("front", null)
@@ -161,7 +166,7 @@ class ScanViewModel(
         busy = true
         imports.toList().joinAll()
         // Only pages are kept, so the front of a card without its back becomes one.
-        frontPhoto?.let { front -> change { it.add(Page(newId(), listOf(Shot(front)), look = Look.COLOR)) } }
+        frontPhoto?.let { front -> change { it.add(Page(newId(), listOf(Shot(front)), look = colorOr())) } }
         frontPhoto = null
         busy = false
         step = Step.Finish(null)
@@ -217,8 +222,8 @@ class ScanViewModel(
         if (waits) busy = false
         if (photo == null) return@takeIn
         when (taken) {
-            ScanMode.SINGLE -> add(listOf(Page(newId(), listOf(Shot(photo)))), crop = true)
-            ScanMode.BATCH -> add(listOf(Page(newId(), listOf(Shot(photo)))))
+            ScanMode.SINGLE -> add(listOf(newPage(photo, taken)), crop = true)
+            ScanMode.BATCH, ScanMode.SLIDES, ScanMode.WHITEBOARD -> add(listOf(newPage(photo, taken)))
             ScanMode.BOOK -> add(bookPages(photo))
             ScanMode.ID_CARD -> {
                 val front = frontPhoto
@@ -242,16 +247,25 @@ class ScanViewModel(
                 frontPhoto = all.lastOrNull().takeIf { all.size % 2 == 1 }
                 all.chunked(2).filter { it.size == 2 }.map { idCardPage(it[0], it[1]) }
             }
-            else -> photos.map { Page(newId(), listOf(Shot(it))) }
+            else -> photos.map { newPage(it, taken) }
         }
         if (pages.isEmpty()) return@takeIn
         add(pages)
         step = if (pages.size == 1) Step.Crop(pages.first().id, fresh = true) else Step.Pages
     }
 
-    private fun bookPages(photo: String) = Half.entries.map { Page(newId(), listOf(Shot(photo)), half = it) }
+    private fun bookPages(photo: String) = Half.entries.map { Page(newId(), listOf(Shot(photo)), half = it, look = settings.look) }
 
-    private fun idCardPage(front: String, back: String) = Page(newId(), listOf(Shot(front), Shot(back)), look = Look.COLOR)
+    private fun newPage(photo: String, taken: ScanMode) = when (taken) {
+        ScanMode.SLIDES -> Page(newId(), listOf(Shot(photo, flat = true)), look = colorOr())
+        ScanMode.WHITEBOARD -> Page(newId(), listOf(Shot(photo, flat = true)), look = settings.look)
+        else -> Page(newId(), listOf(Shot(photo)), look = settings.look)
+    }
+
+    /** Cards and slides keep their colors, unless the user wants no filter at all. */
+    private fun colorOr() = if (settings.look == Look.NONE) Look.NONE else Look.COLOR
+
+    private fun idCardPage(front: String, back: String) = Page(newId(), listOf(Shot(front), Shot(back)), look = colorOr())
 
     /** Adds pages and processes them in the background. */
     private fun add(pages: List<Page>, crop: Boolean = false) {
@@ -287,7 +301,7 @@ class ScanViewModel(
 
     fun findAgain(pageId: String, index: Int) = viewModelScope.launch {
         val shot = page(pageId)?.shots?.getOrNull(index) ?: return@launch
-        work { renderer.locate(shot.copy(corners = null, flatten = true)) }?.let(::setShot)
+        work { renderer.locate(shot.copy(corners = null)) }?.let(::setShot)
     }
 
     fun rotate(pageId: String) {
@@ -346,7 +360,7 @@ class ScanViewModel(
     fun useTwoShots() {
         val shots = twoShots ?: return
         twoShots = null
-        add(listOf(Page(newId(), listOf(Shot((shots.merged ?: shots.off).name)))), crop = true)
+        add(listOf(newPage((shots.merged ?: shots.off).name, ScanMode.SINGLE)), crop = true)
     }
 
     fun dropTwoShots() {

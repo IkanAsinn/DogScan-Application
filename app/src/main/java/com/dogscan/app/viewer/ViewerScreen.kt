@@ -47,6 +47,9 @@ import com.dogscan.app.container
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.DocKind
 import com.dogscan.app.data.shareDocument
+import com.dogscan.app.tools.Needs
+import com.dogscan.app.tools.Tool
+import com.dogscan.app.tools.ToolTiles
 import com.dogscan.app.ui.BarAction
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.IconAction
@@ -55,7 +58,7 @@ import com.dogscan.app.ui.SegmentedChoice
 import kotlinx.coroutines.launch
 
 @Composable
-fun ViewerScreen(documentId: String, onBack: () -> Unit) {
+fun ViewerScreen(documentId: String, onBack: () -> Unit, onTool: (Tool) -> Unit) {
     val context = LocalContext.current
     val model = viewModel(key = "viewer-$documentId") { ViewerViewModel(documentId, ViewerDeps.of(context)) }
     val scope = rememberCoroutineScope()
@@ -71,11 +74,14 @@ fun ViewerScreen(documentId: String, onBack: () -> Unit) {
             context.container.scope.launch { context.container.documents.forget(item) }
             onBack()
         },
+        onTool = onTool,
     )
 }
 
 @Composable
-fun ViewerContent(model: ViewerViewModel, onBack: () -> Unit, onShare: (DocItem) -> Unit, onRemove: (DocItem) -> Unit) {
+fun ViewerContent(
+    model: ViewerViewModel, onBack: () -> Unit, onShare: (DocItem) -> Unit, onRemove: (DocItem) -> Unit, onTool: (Tool) -> Unit = {},
+) {
     val content = model.content
     val item = model.item
     val slides = item?.kind == DocKind.POWERPOINT && content is Content.Pages
@@ -89,6 +95,7 @@ fun ViewerContent(model: ViewerViewModel, onBack: () -> Unit, onShare: (DocItem)
     var showOutline by rememberSaveable { mutableStateOf(false) }
     var showSheets by rememberSaveable { mutableStateOf(false) }
     var showDetails by rememberSaveable { mutableStateOf(false) }
+    var showTools by rememberSaveable { mutableStateOf(false) }
     val slideList = rememberLazyGridState()
     BackHandler(model.searchOpen) { model.closeSearch() }
 
@@ -200,6 +207,7 @@ fun ViewerContent(model: ViewerViewModel, onBack: () -> Unit, onShare: (DocItem)
                         BarAction(R.drawable.ic_fit, stringResource(R.string.fit_page), { model.fitPage(margin) })
                     }
                 }
+                BarAction(R.drawable.ic_tools, stringResource(R.string.tab_tools), { showTools = true })
                 BarAction(R.drawable.ic_share, share, { onShare(item) })
             }
         }
@@ -219,6 +227,20 @@ fun ViewerContent(model: ViewerViewModel, onBack: () -> Unit, onShare: (DocItem)
                 showSheets = false
                 content.state.index = index
             }
+        }
+    }
+    if (showTools && item != null) Sheet({ showTools = false }) {
+        // A PDF is one already.
+        val tools = Tool.entries.filter { it.needs != Needs.NOTHING && (it != Tool.TO_PDF || item.kind != DocKind.PDF) }
+        item {
+            ToolTiles(
+                tools,
+                {
+                    showTools = false
+                    onTool(it)
+                },
+                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            )
         }
     }
     if (showDetails && item != null) Details(item) { showDetails = false }

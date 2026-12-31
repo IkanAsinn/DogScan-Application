@@ -13,6 +13,7 @@ internal object Looks {
     fun apply(even: Mat, page: Mat, look: Look, keepInk: Boolean): Mat = scoped {
         val out = Mat()
         when (look) {
+            Look.NONE -> page.copyTo(out)
             Look.COLOR -> lut(even, curveTable(10, 246), out)
             Look.CLEAN -> {
                 val smooth = mat().also { Imgproc.bilateralFilter(even, it, 5, 18.0, 3.0) }

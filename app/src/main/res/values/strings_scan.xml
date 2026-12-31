@@ -78,6 +78,7 @@
     <string name="scan_light_title">Even lighting</string>
     <string name="scan_light_subtitle">Drag the line to compare</string>
     <string name="scan_compare">Compare before and after</string>
+    <string name="scan_look_none">Off</string>
     <string name="scan_look_clean">Clean</string>
     <string name="scan_look_color">True color</string>
     <string name="scan_look_gray">Gray</string>

@@ -16,16 +16,32 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.dogscan.app.library.LibraryScreen
 import com.dogscan.app.scan.DARK_SCREENS
 import com.dogscan.app.scan.scanGraph
+import com.dogscan.app.scan.session.ScanMode
+import com.dogscan.app.tools.Tool
+import com.dogscan.app.tools.ToolHost
 import com.dogscan.app.viewer.ViewerScreen
 import kotlinx.coroutines.CancellationException
 
 object Routes {
     const val LIBRARY = "library"
-    const val SCAN = "scan"
+    const val SCAN = "scan?mode={mode}&import={import}"
+    fun scan(mode: ScanMode = ScanMode.SINGLE, import: Boolean = false) = "scan?mode=$mode&import=$import"
     fun viewer(documentId: String) = "viewer/${Uri.encode(documentId)}"
+    fun tool(tool: Tool, documentId: String? = null) = "tool/$tool" + documentId?.let { "?document=${Uri.encode(it)}" }.orEmpty()
+}
+
+/** Some tools are ways to start a scan. */
+private fun routeOf(tool: Tool) = when (tool) {
+    Tool.ID_CARDS -> Routes.scan(ScanMode.ID_CARD)
+    Tool.BOOK -> Routes.scan(ScanMode.BOOK)
+    Tool.SLIDES -> Routes.scan(ScanMode.SLIDES)
+    Tool.WHITEBOARD -> Routes.scan(ScanMode.WHITEBOARD)
+    Tool.IMPORT_IMAGES -> Routes.scan(ScanMode.BATCH, import = true)
+    else -> Routes.tool(tool)
 }
 
 /** Does [action] only while [entry] is on screen, so that a quick second tap does not go one screen too far. */
@@ -68,11 +84,25 @@ fun DogScanApp(incoming: Uri?, onIncomingOpened: () -> Unit) {
         composable(Routes.LIBRARY) { entry ->
             LibraryScreen(
                 onOpen = { nav.ifOn(entry) { navigate(Routes.viewer(it.id)) } },
-                onScan = { nav.ifOn(entry) { navigate(Routes.SCAN) } },
+                onScan = { nav.ifOn(entry) { navigate(Routes.scan()) } },
+                onTool = { nav.ifOn(entry) { navigate(routeOf(it)) } },
             )
         }
         composable("viewer/{id}") { entry ->
-            ViewerScreen(entry.arguments?.getString("id").orEmpty(), onBack = { nav.ifOn(entry) { popBackStack() } })
+            val id = entry.arguments?.getString("id").orEmpty()
+            ViewerScreen(
+                id, onBack = { nav.ifOn(entry) { popBackStack() } },
+                onTool = { nav.ifOn(entry) { navigate(Routes.tool(it, id)) } },
+            )
+        }
+        composable("tool/{tool}?document={document}", listOf(navArgument("document") { nullable = true })) { entry ->
+            ToolHost(
+                Tool.valueOf(entry.arguments?.getString("tool").orEmpty()), entry.arguments?.getString("document"),
+                onBack = { nav.ifOn(entry) { popBackStack() } },
+                onOpen = { saved ->
+                    nav.ifOn(entry) { navigate(Routes.viewer(saved.id)) { popUpTo(Routes.LIBRARY) } }
+                },
+            )
         }
         // Leaves the whole scan flow, then opens the saved document when there is one.
         scanGraph(nav, onFinish = { saved ->

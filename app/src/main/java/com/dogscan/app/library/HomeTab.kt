@@ -25,8 +25,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,9 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,7 +65,6 @@ class HomeActions(
     val onShare: (DocItem) -> Unit = {},
     val onRemove: (DocItem) -> Unit = {},
     val onOpenFile: () -> Unit = {},
-    val onAbout: () -> Unit = {},
 )
 
 private val filters = listOf(
@@ -102,13 +96,6 @@ private fun Header(state: HomeState, actions: HomeActions) = Column(verticalArra
         Image(painterResource(R.drawable.logo_mark), null, Modifier.size(46.dp))
         Text(stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Box {
-            var menu by remember { mutableStateOf(false) }
-            IconAction(R.drawable.ic_more, stringResource(R.string.more_options), { menu = true })
-            DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem({ Text(stringResource(R.string.about)) }, { menu = false; actions.onAbout() })
-            }
-        }
     }
     SearchField(state.query, actions.onQuery)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

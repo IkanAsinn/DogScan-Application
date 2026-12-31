@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class Tab { HOME, FILES }
+enum class Tab { HOME, FILES, TOOLS, SETTINGS }
 
 /** One level of the folder the user is browsing. */
 data class Level(val tree: Uri, val documentId: String, val name: String)
