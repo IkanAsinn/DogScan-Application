@@ -2,8 +2,6 @@ package com.dogscan.app.scan.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -29,19 +26,13 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,12 +45,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.toOffset
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.zIndex
 import com.dogscan.app.R
 import com.dogscan.app.scan.session.Page
 import com.dogscan.app.ui.DogColors
+import com.dogscan.app.ui.DragState
+import com.dogscan.app.ui.dragToReorder
+import com.dogscan.app.ui.lifted
 import com.dogscan.app.ui.DogShapes
 import com.dogscan.app.ui.IconAction
 import com.dogscan.app.ui.OutlineButton
@@ -118,25 +109,9 @@ private fun Grid(
 ) {
     val grid = rememberLazyGridState()
     val drag = remember(grid) { DragState(grid) }
-    val move by rememberUpdatedState(actions.move)
-    val scope = rememberCoroutineScope()
     LazyVerticalGrid(
         GridCells.Fixed(2),
-        modifier.background(Color(0xFFE6EAEE), DogShapes.Main).pointerInput(grid) {
-            detectDragGesturesAfterLongPress(
-                onDragStart = drag::start,
-                onDragEnd = drag::stop,
-                onDragCancel = drag::stop,
-            ) { change, amount ->
-                change.consume()
-                drag.drag(amount, move)
-                // Scrolls when the page is held near the top or bottom edge.
-                val edge = 64.dp.toPx()
-                val y = change.position.y
-                val scroll = if (y < edge) y - edge else if (y > size.height - edge) y - (size.height - edge) else 0f
-                if (scroll != 0f) scope.launch { grid.scrollBy(scroll / 4) }
-            }
-        },
+        modifier.background(Color(0xFFE6EAEE), DogShapes.Main).dragToReorder(grid, drag, actions.move),
         state = grid,
         contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -145,60 +120,9 @@ private fun Grid(
             val dragged = drag.key == page.id
             Thumbnail(
                 index, pages.size, page, load, actions, onDelete,
-                if (dragged) Modifier.zIndex(1f).graphicsLayer {
-                    val at = drag.offset()
-                    translationX = at.x
-                    translationY = at.y
-                    scaleX = 1.05f
-                    scaleY = 1.05f
-                } else Modifier.animateItem(),
+                if (dragged) Modifier.lifted(drag) else Modifier.animateItem(),
             )
         }
-    }
-}
-
-/** Follows the finger; the list is reordered as soon as the dragged page is over another one. */
-private class DragState(private val grid: LazyGridState) {
-    var key by mutableStateOf<Any?>(null)
-        private set
-    private var finger by mutableStateOf(Offset.Zero)
-    private var grab = Offset.Zero
-    private var movedFrom = -1
-
-    private fun item(key: Any?) = grid.layoutInfo.visibleItemsInfo.find { it.key == key }
-
-    private fun itemAt(point: Offset) = grid.layoutInfo.visibleItemsInfo.find {
-        Rect(it.offset.toOffset(), it.size.toSize()).contains(point)
-    }
-
-    fun start(position: Offset) {
-        val padding = grid.layoutInfo.beforeContentPadding.toFloat()
-        val point = position - Offset(padding, padding)
-        val item = itemAt(point) ?: return
-        key = item.key
-        movedFrom = -1
-        finger = point
-        grab = point - item.offset.toOffset()
-    }
-
-    fun drag(amount: Offset, move: (Int, Int) -> Unit) {
-        finger += amount
-        val from = item(key)?.index ?: return
-        // Several touch events can arrive before the grid shows the last move; that one must not run twice.
-        if (from == movedFrom) return
-        val to = itemAt(finger)?.index ?: return
-        if (to == from) return
-        // Keeps the scroll position when the first visible page is the one that moves.
-        grid.requestScrollToItem(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
-        movedFrom = from
-        move(from, to)
-    }
-
-    /** How far the picture is from the place the list gives it. */
-    fun offset(): Offset = item(key)?.let { finger - grab - it.offset.toOffset() } ?: Offset.Zero
-
-    fun stop() {
-        key = null
     }
 }
 
