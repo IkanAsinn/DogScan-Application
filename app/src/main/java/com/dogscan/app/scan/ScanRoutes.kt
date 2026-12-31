@@ -272,9 +272,17 @@ private fun UnfinishedDialog(vm: ScanViewModel, onClose: () -> Unit) {
     }
 }
 
+/** [value], or the one before it was thrown away, so that a screen does not go empty while it slides off. */
+@Composable
+private fun <T : Any> lastKnown(value: T?): T? {
+    var known by remember { mutableStateOf(value) }
+    if (value != null) known = value
+    return known
+}
+
 @Composable
 fun TwoShotRoute(vm: ScanViewModel, onBack: () -> Unit) {
-    val shots = vm.twoShots
+    val shots = lastKnown(vm.twoShots)
     val retake = {
         vm.dropTwoShots()
         onBack()
@@ -289,13 +297,14 @@ fun TwoShotRoute(vm: ScanViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-fun CropRoute(vm: ScanViewModel, pageId: String, shotIndex: Int, onBack: () -> Unit, onNext: (lastShot: Boolean) -> Unit) {
+fun CropRoute(vm: ScanViewModel, pageId: String, shotIndex: Int, fresh: Boolean, onBack: () -> Unit, onNext: (lastShot: Boolean) -> Unit) {
     val session by vm.session.collectAsStateWithLifecycle()
-    val page = session.pages.find { it.id == pageId }
+    val page = lastKnown(session.pages.find { it.id == pageId })
     val shot = page?.shots?.getOrNull(shotIndex)
     var showFlat by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pageId) { vm.prepare(pageId) }
-    BackHandler(onBack = onBack)
+    // Otherwise the navigation goes back by itself, with its gesture.
+    BackHandler(fresh, onBack)
 
     val file = shot?.let(vm::photo)
     val size by produceState(IntSize.Zero, file) { if (file != null) value = sizeOf(file).let { IntSize(it.first, it.second) } }
@@ -325,7 +334,6 @@ fun LightRoute(vm: ScanViewModel, pageId: String, onBack: () -> Unit, onDone: ()
     val context = LocalContext.current
     // Lighting changes do not alter the picture before, so it is keyed on the geometry only.
     val geometry = page.copy(look = Look.CLEAN, strength = 1f, keepInk = true)
-    BackHandler(onBack = onBack)
     val before = rememberPicture(rememberPageFile(geometry, vm::plain))
     val shown = rememberPageFile(page) { vm.preview(it.id) }
     // One at a time and after the first preview, so that a new preview never waits for more than one of them.
@@ -352,7 +360,6 @@ fun LightRoute(vm: ScanViewModel, pageId: String, onBack: () -> Unit, onDone: ()
 @Composable
 fun PagesRoute(vm: ScanViewModel, onBack: () -> Unit, onOpen: (String) -> Unit, onExport: () -> Unit) {
     val session by vm.session.collectAsStateWithLifecycle()
-    BackHandler(onBack = onBack)
     PagesScreen(
         vm.options.name, session.pages, { vm.preview(it.id) },
         PagesActions(
@@ -367,7 +374,6 @@ fun ExportRoute(vm: ScanViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val session by vm.session.collectAsStateWithLifecycle()
     val options = vm.options
-    BackHandler(onBack = onBack)
 
     val create = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data

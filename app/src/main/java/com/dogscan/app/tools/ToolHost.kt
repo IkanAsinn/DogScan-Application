@@ -9,6 +9,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import com.dogscan.app.scan.screens.rememberPicture
 import com.dogscan.app.scan.session.newId
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
+import com.dogscan.app.ui.Motion
 import com.dogscan.app.ui.PrimaryButton
 import com.dogscan.app.ui.ScreenHeader
 import com.dogscan.app.viewer.Loading
@@ -88,10 +91,16 @@ fun ToolHost(tool: Tool, documentId: String?, onBack: () -> Unit, onOpen: (DocIt
     }
     Outcomes(model, onBack, onOpen)
 
-    val result = model.result
     // Keeps the settings of the tool while its result is on screen.
     val screens = rememberSaveableStateHolder()
-    when {
+    AnimatedContent(
+        model.result,
+        transitionSpec = {
+            if (targetState != null) Motion.open togetherWith Motion.cover
+            else (Motion.uncover togetherWith Motion.close).apply { targetContentZIndex = -1f }
+        },
+        label = "result",
+    ) { result -> when {
         result != null -> Result(model, result)
         tool.needs == Needs.NOTHING -> screens.SaveableStateProvider("tool") { StandaloneScreen(tool, model, onBack) }
         model.sources.isNotEmpty() -> screens.SaveableStateProvider("tool") {
@@ -105,7 +114,7 @@ fun ToolHost(tool: Tool, documentId: String?, onBack: () -> Unit, onOpen: (DocIt
             ScreenHeader(stringResource(tool.title), null, onBack)
             if (model.opening) Loading() else ChooseFile(tool, pick)
         }
-    }
+    } }
     model.askPassword?.let { wrong -> PasswordDialog(wrong, model::password, model::skipLocked) }
     if (model.busy || model.opening && model.sources.isNotEmpty()) {
         val progress = model.progress

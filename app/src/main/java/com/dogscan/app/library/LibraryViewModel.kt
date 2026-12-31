@@ -42,7 +42,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     val folders = folderStore.folders
 
     var tab by mutableStateOf(Tab.HOME)
-    var showAbout by mutableStateOf(false)
 
     val query = MutableStateFlow("")
     val filter = MutableStateFlow<DocKind?>(null)

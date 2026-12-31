@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 
 /** The four tabs with the bottom bar. */
 @Composable
-fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) -> Unit) {
+fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) -> Unit, onAbout: () -> Unit) {
     val model: LibraryViewModel = viewModel()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -58,11 +58,6 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) 
     LaunchedEffect(model) { model.toShow.collect { show(it) } }
     LaunchedEffect(model) { model.failed.collect { Toast.makeText(context, R.string.cannot_open, Toast.LENGTH_LONG).show() } }
 
-    if (model.showAbout) {
-        BackHandler { model.showAbout = false }
-        AboutScreen { model.showAbout = false }
-        return
-    }
     BackHandler(model.tab == Tab.TOOLS || model.tab == Tab.SETTINGS) { model.tab = Tab.HOME }
     BackHandler(model.tab == Tab.FILES) { if (model.path.isEmpty()) model.tab = Tab.HOME else model.leaveFolder() }
 
@@ -108,7 +103,7 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) 
                 bottomSpace = space,
             )
             Tab.TOOLS -> ToolsTab({ if (it == Tool.IMPORT_FILES) pickFile() else onTool(it) }, space)
-            Tab.SETTINGS -> SettingsTab(context.container.settings, { model.showAbout = true }, space)
+            Tab.SETTINGS -> SettingsTab(context.container.settings, onAbout, space)
         }
     }
 }

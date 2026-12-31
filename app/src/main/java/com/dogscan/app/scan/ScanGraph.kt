@@ -71,12 +71,13 @@ fun NavGraphBuilder.scanGraph(nav: NavController, onFinish: (DocItem?) -> Unit) 
         screen(CROP) { vm, entry ->
             val pageId = entry.arguments?.getString("page").orEmpty()
             val shot = entry.arguments?.getInt("shot") ?: 0
+            // Going back from a picture just taken means taking it again.
+            val fresh = shot == 0 && entry.arguments?.getBoolean("fresh") == true
             CropRoute(
-                vm, pageId, shot,
+                vm, pageId, shot, fresh,
                 onBack = {
                     nav.ifOn(entry) {
-                        // Going back from a picture just taken means taking it again.
-                        if (entry.arguments?.getBoolean("fresh") == true && shot == 0) vm.delete(pageId)
+                        if (fresh) vm.delete(pageId)
                         popBackStack()
                     }
                 },

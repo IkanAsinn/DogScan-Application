@@ -12,11 +12,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dogscan.app.library.AboutScreen
 import com.dogscan.app.library.LibraryScreen
 import com.dogscan.app.scan.DARK_SCREENS
 import com.dogscan.app.scan.scanGraph
@@ -24,11 +24,13 @@ import com.dogscan.app.scan.session.ScanMode
 import com.dogscan.app.tools.Tool
 import com.dogscan.app.tools.ToolHost
 import com.dogscan.app.ui.DogColors
+import com.dogscan.app.ui.SlidingNavHost
 import com.dogscan.app.viewer.ViewerScreen
 import kotlinx.coroutines.CancellationException
 
 object Routes {
     const val LIBRARY = "library"
+    const val ABOUT = "about"
     const val SCAN = "scan?mode={mode}&import={import}"
     fun scan(mode: ScanMode = ScanMode.SINGLE, import: Boolean = false) = "scan?mode=$mode&import=$import"
     fun viewer(documentId: String) = "viewer/${Uri.encode(documentId)}"
@@ -81,14 +83,16 @@ fun DogScanApp(incoming: Uri?, onIncomingOpened: () -> Unit) {
     }
     val shown by nav.currentBackStackEntryAsState()
     DarkSystemBars(DogColors.night || shown?.destination?.route in DARK_SCREENS)
-    NavHost(nav, startDestination = Routes.LIBRARY) {
+    SlidingNavHost(nav, Routes.LIBRARY) {
         composable(Routes.LIBRARY) { entry ->
             LibraryScreen(
                 onOpen = { nav.ifOn(entry) { navigate(Routes.viewer(it.id)) } },
                 onScan = { nav.ifOn(entry) { navigate(Routes.scan()) } },
                 onTool = { nav.ifOn(entry) { navigate(routeOf(it)) } },
+                onAbout = { nav.ifOn(entry) { navigate(Routes.ABOUT) } },
             )
         }
+        composable(Routes.ABOUT) { entry -> AboutScreen { nav.ifOn(entry) { popBackStack() } } }
         composable("viewer/{id}") { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
             ViewerScreen(
