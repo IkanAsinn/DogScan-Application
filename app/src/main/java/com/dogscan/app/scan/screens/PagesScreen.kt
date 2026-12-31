@@ -1,6 +1,7 @@
 package com.dogscan.app.scan.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,6 @@ import com.dogscan.app.scan.session.Page
 import com.dogscan.app.ui.ActionBar
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
-import com.dogscan.app.ui.DogShapes
 import com.dogscan.app.ui.DragState
 import com.dogscan.app.ui.ScreenHeader
 import com.dogscan.app.ui.ToolAction
@@ -74,7 +74,7 @@ fun PagesScreen(title: String, pages: List<Page>, load: PageLoader, actions: Pag
     Column(Modifier.fillMaxSize().background(DogColors.Background)) {
         ScreenHeader(title, pluralStringResource(R.plurals.scan_page_count, pages.size, pages.size), actions.back)
         Box(Modifier.weight(1f)) {
-            Grid(pages, load, actions, Modifier.fillMaxSize().padding(horizontal = 12.dp)) { page ->
+            Grid(pages, load, actions, Modifier.fillMaxSize().padding(horizontal = 16.dp)) { page ->
                 actions.delete(page)
                 scope.launch {
                     snackbar.currentSnackbarData?.dismiss()
@@ -104,10 +104,11 @@ private fun Grid(
     val grid = rememberLazyGridState()
     val drag = remember(grid) { DragState(grid) }
     LazyVerticalGrid(
-        GridCells.Fixed(2),
-        modifier.background(Color(0xFFE6EAEE), DogShapes.Main).dragToReorder(grid, drag, actions.move),
+        // Two columns on a phone held upright.
+        GridCells.Adaptive(150.dp),
+        modifier.dragToReorder(grid, drag, actions.move),
         state = grid,
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         itemsIndexed(pages, key = { _, page -> page.id }) { index, page ->
@@ -130,7 +131,7 @@ private fun Thumbnail(
     Box {
         Picture(
             rememberPicture(rememberPageFile(page, load), 480), edit,
-            Modifier.fillMaxWidth().aspectRatio(.707f).shadow(4.dp).background(Color.White)
+            Modifier.fillMaxWidth().aspectRatio(.707f).shadow(1.dp).background(Color.White).border(1.dp, DogColors.Line)
                 .clickable(role = Role.Button) { actions.open(page) }
                 .semantics {
                     contentDescription = edit

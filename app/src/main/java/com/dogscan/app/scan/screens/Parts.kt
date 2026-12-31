@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dogscan.app.scan.imaging.decodeSampled
 import com.dogscan.app.scan.session.Page
@@ -76,7 +77,7 @@ fun DarkActionBar(
     action: String, onAction: () -> Unit, enabled: Boolean = true, tools: @Composable RowScope.() -> Unit,
 ) = CappedFont {
     Row(
-        Modifier.fillMaxWidth().background(PanelDark).navigationBarsPadding().height(64.dp).padding(start = 8.dp, end = 16.dp),
+        Modifier.fillMaxWidth().background(PanelDark).navigationBarsPadding().height(60.dp).padding(start = 8.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp), content = tools)
@@ -87,9 +88,9 @@ fun DarkActionBar(
 
 @Composable
 fun DarkToolAction(@DrawableRes icon: Int, text: String, onClick: () -> Unit) = Column(
-    Modifier.widthIn(min = 60.dp).height(52.dp).clip(DogShapes.Small).clickable(role = Role.Button, onClick = onClick)
+    Modifier.widthIn(min = 56.dp).height(52.dp).clip(DogShapes.Small).clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 6.dp),
-    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     DogIcon(icon, size = 20.dp, tint = Color.White)
     Text(text, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -98,20 +99,20 @@ fun DarkToolAction(@DrawableRes icon: Int, text: String, onClick: () -> Unit) = 
 /** A small [SegmentedChoice] on dark, only as wide as its words. It looks 36 dp high and takes touches over 44 dp. */
 @Composable
 fun SmallDarkChoice(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) = CappedFont {
-    Row(modifier.drawBehind { pill(DogColors.DarkPanel, 4.dp.toPx()) }.padding(horizontal = 3.dp)) {
+    Row(modifier.drawBehind { pill(DogColors.DarkPanel, 4.dp.toPx(), 8.dp) }.padding(horizontal = 3.dp)) {
         options.forEachIndexed { index, text ->
             val on = index == selected
             Box(
                 Modifier.height(44.dp).selectable(on, role = Role.RadioButton) { onSelect(index) }
-                    .drawBehind { if (on) pill(DogColors.DarkSelected, 7.dp.toPx()) }.padding(horizontal = 16.dp),
+                    .drawBehind { if (on) pill(DogColors.DarkSelected, 7.dp.toPx(), 6.dp) }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
         }
     }
 }
 
-private fun DrawScope.pill(color: Color, inset: Float) = drawRoundRect(
-    color, Offset(0f, inset), Size(size.width, size.height - 2 * inset), CornerRadius(8.dp.toPx()),
+private fun DrawScope.pill(color: Color, inset: Float, radius: Dp) = drawRoundRect(
+    color, Offset(0f, inset), Size(size.width, size.height - 2 * inset), CornerRadius(radius.toPx()),
 )
 
 @Composable

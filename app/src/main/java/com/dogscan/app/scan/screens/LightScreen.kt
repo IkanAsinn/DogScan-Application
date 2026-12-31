@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 import com.dogscan.app.ui.ActionBar
 import com.dogscan.app.ui.DogColors
@@ -104,7 +104,7 @@ fun LightScreen(
                     comparing && filtered -> Comparison(before, after)
                     else -> Image(
                         after, stringResource(R.string.scan_light_picture),
-                        Modifier.aspectRatio(after.width.toFloat() / after.height).shadow(4.dp), contentScale = ContentScale.FillBounds,
+                        Modifier.aspectRatio(after.width.toFloat() / after.height).shadow(2.dp), contentScale = ContentScale.FillBounds,
                     )
                 }
                 if (filtered) CompareChip(comparing, { comparing = it }, Modifier.align(Alignment.BottomEnd))
@@ -118,6 +118,7 @@ fun LightScreen(
             ) { Filters(look, thumbnails, select) }
         }
         if (open && !wide) Adjust(look, strength, keepInk, actions.change)
+        HorizontalDivider(color = DogColors.Line)
         // On a short screen the panel takes the place of the strip.
         if (!wide && !(open && short)) Row(
             Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState())
@@ -128,13 +129,13 @@ fun LightScreen(
         ActionBar(stringResource(R.string.scan_done), actions.done, icon = R.drawable.ic_check.takeUnless { narrow }) {
             // Scrolls only when very large fonts leave no room.
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                ToolAction(R.drawable.ic_fit, stringResource(R.string.scan_crop), actions.back)
+                ToolAction(R.drawable.ic_crop, stringResource(R.string.scan_crop), actions.back)
                 ToolAction(R.drawable.ic_rotate, stringResource(R.string.scan_rotate), actions.rotate)
                 ToolAction(
-                    R.drawable.ic_settings, stringResource(R.string.scan_adjust), { adjusting = !adjusting },
+                    R.drawable.ic_tune, stringResource(R.string.scan_adjust), { adjusting = !adjusting },
                     selected = open, enabled = filtered,
                 )
-                if (pageCount > 1) ToolAction(R.drawable.ic_copy, stringResource(R.string.scan_all_pages), actions.applyAll)
+                if (pageCount > 1) ToolAction(R.drawable.ic_apply_all, stringResource(R.string.scan_all_pages), actions.applyAll)
             }
         }
     }
@@ -162,14 +163,13 @@ private fun Filters(selected: Look, pictures: Map<Look, ImageBitmap?>, onSelect:
             pictures[look]?.let {
                 Image(it, null, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
             }
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(DogColors.Ink.copy(alpha = if (on) 1f else .65f))) {
-                Text(
-                    stringResource(nameOf(look)), Modifier.fillMaxWidth().padding(vertical = 2.dp), color = Color.White,
-                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Box(Modifier.fillMaxWidth().height(3.dp).background(if (on) DogColors.Yellow else Color.Transparent))
-            }
+            Text(
+                stringResource(nameOf(look)),
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(if (on) DogColors.Ink else Color.White.copy(alpha = .92f)).padding(vertical = 2.dp),
+                color = if (on) Color.White else DogColors.Ink, style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -178,8 +178,8 @@ private fun Filters(selected: Look, pictures: Map<Look, ImageBitmap?>, onSelect:
 private fun CompareChip(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) = CappedFont {
     Box(modifier.height(44.dp).toggleable(on, role = Role.Switch, onValueChange = onChange), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.shadow(3.dp, DogShapes.Small).background(if (on) DogColors.Ink else Color.White, DogShapes.Small)
-                .height(32.dp).padding(horizontal = 10.dp),
+            Modifier.background(if (on) DogColors.Ink else Color.White, DogShapes.Small)
+                .border(1.dp, if (on) DogColors.Ink else DogColors.Border, DogShapes.Small).height(32.dp).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             val color = if (on) Color.White else DogColors.Ink
@@ -217,7 +217,7 @@ private fun Comparison(before: ImageBitmap, after: ImageBitmap) {
     var split by rememberSaveable { mutableFloatStateOf(.46f) }
     val description = stringResource(R.string.scan_compare)
     BoxWithConstraints(
-        Modifier.aspectRatio(after.width.toFloat() / after.height).shadow(8.dp).semantics {
+        Modifier.aspectRatio(after.width.toFloat() / after.height).shadow(2.dp).semantics {
             contentDescription = description
             progressBarRangeInfo = ProgressBarRangeInfo(split, 0f..1f)
             setProgress { split = it.coerceIn(0f, 1f); true }

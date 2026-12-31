@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 import com.dogscan.app.scan.export.ExportOptions
 import com.dogscan.app.scan.export.ExportOptions.Format
@@ -121,7 +120,7 @@ private fun FormatCard(options: ExportOptions, format: Format, name: Int, note: 
     val on = options.format == format
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(DogShapes.Main).background(Color.White)
-            .border(2.dp, if (on) DogColors.Ink else DogColors.Line, DogShapes.Main)
+            .border(1.dp, if (on) DogColors.Ink else DogColors.Line, DogShapes.Main)
             .selectable(on, role = Role.RadioButton) { actions.change(options.copy(format = format)) }
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -142,7 +141,7 @@ private fun Stack(pages: List<Page>, load: PageLoader) = Layout(
         pages.forEachIndexed { index, page ->
             Picture(
                 rememberPicture(rememberPageFile(page, load), 320), stringResource(R.string.scan_page_number, index + 1),
-                Modifier.width(88.dp).aspectRatio(.707f).shadow(4.dp).background(Color.White),
+                Modifier.width(88.dp).aspectRatio(.707f).shadow(1.dp).background(Color.White),
             )
         }
     },

@@ -62,20 +62,27 @@ class CropActions(
 @Composable
 fun CropScreen(
     photo: ImageBitmap?, photoSize: IntSize, quad: Quad?, flattened: ImageBitmap?, showFlat: Boolean, actions: CropActions,
-) = Column(Modifier.fillMaxSize().background(DogColors.Dark)) {
-    ScreenHeader(stringResource(R.string.scan_crop_title), stringResource(R.string.scan_crop_subtitle), actions.back, dark = true)
-    val picture = Modifier.fillMaxWidth().weight(1f)
-    if (showFlat) Picture(flattened, stringResource(R.string.scan_crop_flat_picture), picture.background(PanelDark).padding(16.dp))
-    else CornerEditor(photo, photoSize, quad, actions.corners, picture)
-    SmallDarkChoice(
-        listOf(stringResource(R.string.scan_original), stringResource(R.string.scan_flattened)),
-        if (showFlat) 1 else 0, { actions.showFlat(it == 1) },
-        Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp),
-    )
-    DarkActionBar(stringResource(R.string.scan_next), actions.next, enabled = quad != null) {
-        DarkToolAction(R.drawable.ic_auto, stringResource(R.string.scan_auto), actions.auto)
-        DarkToolAction(R.drawable.ic_rotate, stringResource(R.string.scan_rotate), actions.rotate)
-        DarkToolAction(R.drawable.ic_fit, stringResource(R.string.scan_full_photo), actions.full)
+) = BoxWithConstraints(Modifier.fillMaxSize().background(DogColors.Dark)) {
+    // Held sideways there is room for the choice in the bar, and the photo needs the height.
+    val wide = maxWidth > maxHeight
+    val choice: @Composable (Modifier) -> Unit = { modifier ->
+        SmallDarkChoice(
+            listOf(stringResource(R.string.scan_original), stringResource(R.string.scan_flattened)),
+            if (showFlat) 1 else 0, { actions.showFlat(it == 1) }, modifier,
+        )
+    }
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(stringResource(R.string.scan_crop_title), stringResource(R.string.scan_crop_subtitle), actions.back, dark = true)
+        val picture = Modifier.fillMaxWidth().weight(1f)
+        if (showFlat) Picture(flattened, stringResource(R.string.scan_crop_flat_picture), picture.background(PanelDark).padding(16.dp))
+        else CornerEditor(photo, photoSize, quad, actions.corners, picture)
+        if (!wide) choice(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp))
+        DarkActionBar(stringResource(R.string.scan_next), actions.next, enabled = quad != null) {
+            DarkToolAction(R.drawable.ic_scan, stringResource(R.string.scan_auto), actions.auto)
+            DarkToolAction(R.drawable.ic_rotate, stringResource(R.string.scan_rotate), actions.rotate)
+            DarkToolAction(R.drawable.ic_fit, stringResource(R.string.scan_full_photo), actions.full)
+            if (wide) choice(Modifier.align(Alignment.CenterVertically).padding(start = 16.dp))
+        }
     }
 }
 

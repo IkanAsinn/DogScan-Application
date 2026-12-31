@@ -98,6 +98,9 @@ class ScreenshotTest {
         Camera(CameraUi(mode = ScanMode.BATCH, outline = outline, shadowHint = true, pageCount = 3))
     }
 
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun cameraLastMode() = shoot("5-camera-whiteboard") { Camera(CameraUi(mode = ScanMode.WHITEBOARD, outline = outline)) }
+
     @Test fun cameraIdCard() = shoot("5-camera-id") { Camera(CameraUi(mode = ScanMode.ID_CARD, cardBack = true)) }
 
     @Test fun cameraDenied() = shoot("5-camera-denied") { Camera(CameraUi(access = CameraAccess.DENIED)) }

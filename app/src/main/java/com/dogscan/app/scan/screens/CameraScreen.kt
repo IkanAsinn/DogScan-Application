@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -32,10 +34,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,7 +59,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 import com.dogscan.app.scan.camera.Flash
 import com.dogscan.app.scan.camera.frameToView
@@ -251,8 +254,15 @@ private fun Modes(ui: CameraUi, actions: CameraActions) = Box(Modifier.fillMaxWi
         )
         ScanMode.entries.forEach { mode ->
             val on = mode == ui.mode
+            val view = remember { BringIntoViewRequester() }
+            // The strip is wider than the screen; the chosen mode must be on it, also when a tool chose it.
+            if (on) LaunchedEffect(Unit) {
+                // Not before the strip has been laid out once.
+                withFrameNanos {}
+                view.bringIntoView()
+            }
             Box(
-                Modifier.heightIn(min = 48.dp).selectable(on, role = Role.Tab) { actions.mode(mode) }.padding(horizontal = 14.dp),
+                Modifier.bringIntoViewRequester(view).heightIn(min = 48.dp).selectable(on, role = Role.Tab) { actions.mode(mode) }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
