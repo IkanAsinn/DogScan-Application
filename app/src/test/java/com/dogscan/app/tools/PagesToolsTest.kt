@@ -190,7 +190,8 @@ class PagesToolsTest {
                 bBox = PDRectangle(200f, 150f)
                 resources = PDResources()
             }
-            PDPageContentStream(document, form, form.contentStream.createOutputStream()).use { it.drawImage(flat, 0f, 0f, 200f, 150f) }
+            PDPageContentStream(document, form, form.contentStream.createOutputStream())
+                .use { it.drawImage(flat, 0f, 0f, 200f, 150f) }
             document.draw(1) { drawForm(form) }
         }
         val out = file("out.pdf")

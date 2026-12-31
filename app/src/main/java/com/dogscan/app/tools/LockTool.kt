@@ -84,7 +84,8 @@ fun LockScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 OutlinedSecureTextField(
-                    password, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.password)) }, shape = DogShapes.Main,
+                    password, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.password)) }, shape = DogShapes.Main,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                 )
                 OutlinedSecureTextField(

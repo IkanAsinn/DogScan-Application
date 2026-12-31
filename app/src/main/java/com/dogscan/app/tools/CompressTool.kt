@@ -152,8 +152,11 @@ private fun shrink(stream: COSStream, resources: PDResources, placed: PointF?, l
 
     val scale = min(
         1f,
-        if (placed != null && placed.x > 0 && placed.y > 0) max(placed.x * level.dpi / 72 / width, placed.y * level.dpi / 72 / height)
-        else level.side.toFloat() / max(width, height),
+        if (placed != null && placed.x > 0 && placed.y > 0) {
+            max(placed.x / width, placed.y / height) * level.dpi / 72
+        } else {
+            level.side.toFloat() / max(width, height)
+        },
     )
     val targetWidth = (width * scale).roundToInt().coerceAtLeast(1)
     val targetHeight = (height * scale).roundToInt().coerceAtLeast(1)
@@ -161,7 +164,7 @@ private fun shrink(stream: COSStream, resources: PDResources, placed: PointF?, l
     val filters = PDStream(stream).filters.map { it.name }
     if (COSName.JPX_DECODE.name in filters) return
     val decoded = if (filters.lastOrNull() == COSName.DCT_DECODE.name) {
-        // Decoded here: PdfBox gets gray JPEGs wrong on Android, and this way large photos are read at a smaller size.
+        // Decoded here, not by PdfBox, so that large photos are read at a smaller size.
         val bytes = PDStream(stream).createInputStream(listOf(COSName.DCT_DECODE.name)).use { it.readBytes() }
         var sample = 1
         while (width / (sample * 2) >= targetWidth && height / (sample * 2) >= targetHeight) sample *= 2
@@ -205,7 +208,8 @@ private fun components(space: COSBase?, resources: PDResources): Int? {
         array == null || array.size() < 2 -> null
         array.getObject(0) == COSName.getPDFName("CalRGB") -> 3
         array.getObject(0) == COSName.getPDFName("CalGray") -> 1
-        array.getObject(0) == COSName.ICCBASED -> (array.getObject(1) as? COSStream)?.getInt(COSName.N)?.takeIf { it == 1 || it == 3 }
+        array.getObject(0) == COSName.ICCBASED ->
+            (array.getObject(1) as? COSStream)?.getInt(COSName.N)?.takeIf { it == 1 || it == 3 }
         else -> null
     }
 }
@@ -270,7 +274,10 @@ fun CompressScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                                 .selectable(on, role = Role.RadioButton) { level = choice }.padding(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(stringResource(choice.title), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                            Text(
+                                stringResource(choice.title),
+                                style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                            )
                             Text(
                                 stringResource(R.string.compress_dpi, choice.dpi), color = DogColors.Muted,
                                 style = MaterialTheme.typography.bodySmall,

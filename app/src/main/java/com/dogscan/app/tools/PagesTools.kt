@@ -128,7 +128,9 @@ fun arrangePages(source: File, edits: List<PageEdit>, out: File) {
 }
 
 private fun COSDictionary.dictionaries(key: COSName): List<COSDictionary> =
-    (getDictionaryObject(key) as? COSArray)?.let { array -> (0 until array.size()).mapNotNull { array.getObject(it) as? COSDictionary } }
+    (getDictionaryObject(key) as? COSArray)?.let { array ->
+        (0 until array.size()).mapNotNull { array.getObject(it) as? COSDictionary }
+    }
         .orEmpty()
 
 /** Removes the fields that are not shown on any of the [pages]. */
@@ -183,11 +185,15 @@ fun ExtractPagesScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
         actionEnabled = valid && selected.isNotEmpty(),
         tools = {
             ToolAction(R.drawable.ic_check, stringResource(R.string.pages_select_all), { select((0 until count).toSet()) })
-            ToolAction(R.drawable.ic_close, stringResource(R.string.pages_clear), { select(emptySet()) }, enabled = text.isNotEmpty())
+            ToolAction(
+                R.drawable.ic_close, stringResource(R.string.pages_clear), { select(emptySet()) }, enabled = text.isNotEmpty(),
+            )
         },
     ) { modifier ->
         Column(modifier) {
-            PagePicker(source.pages, selected, { select(if (it in selected) selected - it else selected + it) }, Modifier.weight(1f))
+            PagePicker(
+                source.pages, selected, { select(if (it in selected) selected - it else selected + it) }, Modifier.weight(1f),
+            )
             OutlinedTextField(
                 text,
                 { typed ->
@@ -263,7 +269,10 @@ fun ReorderScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
             ToolAction(R.drawable.ic_check, stringResource(R.string.pages_all), {
                 chosen = if (all) IntArray(0) else order.map { it.page }.toIntArray()
             }, selected = all)
-            ToolAction(R.drawable.ic_rotate, stringResource(R.string.pages_rotate), { rotate(selected) }, enabled = selected.isNotEmpty())
+            ToolAction(
+                R.drawable.ic_rotate, stringResource(R.string.pages_rotate), { rotate(selected) },
+                enabled = selected.isNotEmpty(),
+            )
             ToolAction(
                 R.drawable.ic_trash, stringResource(R.string.pages_delete), { delete(selected) },
                 enabled = selected.isNotEmpty() && !all,
@@ -295,18 +304,21 @@ fun ReorderScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                             }.semantics {
                                 customActions = listOfNotNull(
                                     CustomAccessibilityAction(earlier) { move(index, index - 1); true }.takeIf { index > 0 },
-                                    CustomAccessibilityAction(later) { move(index, index + 1); true }.takeIf { index < order.size - 1 },
+                                    CustomAccessibilityAction(later) { move(index, index + 1); true }
+                                        .takeIf { index < order.size - 1 },
                                 )
                             },
                         )
                         Text("${index + 1}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelSmall)
                         Row {
                             IconAction(
-                                R.drawable.ic_rotate, stringResource(R.string.pages_rotate_page, index + 1), { rotate(setOf(page)) },
+                                R.drawable.ic_rotate, stringResource(R.string.pages_rotate_page, index + 1),
+                                { rotate(setOf(page)) },
                                 tint = DogColors.Muted,
                             )
                             IconAction(
-                                R.drawable.ic_trash, stringResource(R.string.pages_delete_page, index + 1), { delete(setOf(page)) },
+                                R.drawable.ic_trash, stringResource(R.string.pages_delete_page, index + 1),
+                                { delete(setOf(page)) },
                                 tint = DogColors.Muted, enabled = order.size > 1,
                             )
                         }
