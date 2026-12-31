@@ -258,7 +258,7 @@ class PagesToolsTest {
         name, name, DocKind.PDF, pdf("$name source.pdf", *Array(pages) { "page ${it + 1}" }), FakePages(count = pages), locked,
     )
 
-    private fun show(content: @Composable () -> Unit) = rule.setContent { DogScanTheme(content) }
+    private fun show(content: @Composable () -> Unit) = rule.setContent { DogScanTheme(content = content) }
 
     private fun capture(name: String) {
         repeat(3) {

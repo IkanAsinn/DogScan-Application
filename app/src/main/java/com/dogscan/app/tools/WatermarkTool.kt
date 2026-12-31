@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dogscan.app.R
 import com.dogscan.app.data.decodeImage
+import com.dogscan.app.data.open
 import com.dogscan.app.scan.screens.LocalImageDispatcher
 import com.dogscan.app.scan.session.newId
 import com.dogscan.app.ui.DogColors
@@ -135,7 +136,7 @@ private enum class Setting(@param:StringRes val label: Int, val icon: Int) {
 }
 
 private val markColors = listOf(
-    DogColors.Ink to R.string.marks_ink, Color(0xFF7A828C) to R.string.marks_gray, Color(0xFFB3261E) to R.string.marks_red,
+    DogColors.OnPaper to R.string.marks_ink, Color(0xFF7A828C) to R.string.marks_gray, Color(0xFFB3261E) to R.string.marks_red,
     Color(0xFF1F5FBF) to R.string.marks_blue, Color(0xFF176B3E) to R.string.marks_green,
     Color(0xFFD9730D) to R.string.marks_orange,
 )
@@ -205,7 +206,7 @@ fun WatermarkScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                 )
                 ToolAction(
                     R.drawable.ic_image, stringResource(R.string.marks_picture),
-                    { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    { pick.open(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     selected = file != null,
                 )
                 Setting.entries.forEach {
@@ -256,7 +257,7 @@ fun WatermarkScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
             }
             HorizontalDivider(color = DogColors.Line)
             Box(
-                Modifier.fillMaxWidth().background(Color.White).height(52.dp).padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().background(DogColors.Surface).height(52.dp).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 when (if (setting == Setting.COLOR && file != null) Setting.SIZE else setting) {
@@ -291,7 +292,7 @@ private fun Modifier.fadeEnd(more: () -> Boolean) = drawWithContent {
     if (more()) {
         val from = size.width - 32.dp.toPx()
         drawRect(
-            Brush.horizontalGradient(listOf(Color.Transparent, Color.White), startX = from, endX = size.width),
+            Brush.horizontalGradient(listOf(DogColors.Surface.copy(alpha = 0f), DogColors.Surface), startX = from, endX = size.width),
             Offset(from, 0f), Size(size.width - from, size.height),
         )
     }
@@ -315,7 +316,7 @@ fun Swatch(color: Color, name: String, selected: Boolean, onClick: () -> Unit) =
     contentAlignment = Alignment.Center,
 ) {
     Box(Modifier.size(36.dp).border(2.dp, if (selected) DogColors.Ink else Color.Transparent, CircleShape), Alignment.Center) {
-        Box(Modifier.size(26.dp).background(color, CircleShape))
+        Box(Modifier.size(26.dp).background(color, CircleShape).border(1.dp, DogColors.Border, CircleShape))
     }
 }
 

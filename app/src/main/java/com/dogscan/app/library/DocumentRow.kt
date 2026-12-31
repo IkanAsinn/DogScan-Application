@@ -86,7 +86,7 @@ fun DocumentRow(
     var menu by remember { mutableStateOf(false) }
     val image by produceState<ImageBitmap?>(null, item.id, item.openedAt) { value = picture(item) }
     Row(
-        modifier.fillMaxWidth().background(Color.White).combinedClickable(
+        modifier.fillMaxWidth().background(DogColors.Surface).combinedClickable(
             role = Role.Button, onClick = onOpen, onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.show_options),
         ).heightIn(min = 72.dp).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),

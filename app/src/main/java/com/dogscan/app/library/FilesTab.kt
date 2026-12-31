@@ -92,7 +92,7 @@ private fun Note(text: String) = Text(text, Modifier.padding(horizontal = 20.dp)
 private fun FileRow(
     icon: Int, tint: Color, name: String, type: String?, onClick: () -> Unit, trailing: @Composable () -> Unit = {},
 ) = Row(
-    Modifier.fillMaxWidth().background(Color.White).clickable(role = Role.Button, onClick = onClick)
+    Modifier.fillMaxWidth().background(DogColors.Surface).clickable(role = Role.Button, onClick = onClick)
         .heightIn(min = 56.dp).padding(start = 20.dp, end = 8.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
 ) {

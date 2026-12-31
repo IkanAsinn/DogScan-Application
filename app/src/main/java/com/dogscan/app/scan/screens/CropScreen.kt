@@ -150,7 +150,7 @@ private fun CornerEditor(photo: ImageBitmap?, photoSize: IntSize, quad: Quad?, o
             handles(edited).map(::place).forEachIndexed { index, at ->
                 val radius = if (index < 4) 9.dp.toPx() else 6.dp.toPx()
                 drawCircle(Color.White, radius, at)
-                drawCircle(DogColors.Ink, radius, at, style = Stroke(2.dp.toPx()))
+                drawCircle(DogColors.OnPaper, radius, at, style = Stroke(2.dp.toPx()))
             }
             if (active >= 0) magnifier(photo, handles(edited)[active], photoSize, scale, place(handles(edited)[active]))
         }

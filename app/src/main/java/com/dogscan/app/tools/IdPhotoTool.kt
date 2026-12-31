@@ -330,7 +330,7 @@ internal fun IdPhotoEditor(
             CropFrame(picture.file, size.ratio, crop, onCrop, Modifier.weight(1f).fillMaxWidth().padding(16.dp))
             HorizontalDivider(color = DogColors.Line)
             Column(
-                Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp),
+                Modifier.fillMaxWidth().background(DogColors.Surface).padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 ChipRow { PhotoSize.entries.forEach { FilterButton(it.label, size == it, { size = it }) } }

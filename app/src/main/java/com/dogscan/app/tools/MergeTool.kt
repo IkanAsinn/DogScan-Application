@@ -101,7 +101,7 @@ private fun FileList(sources: List<ToolSource>, merging: Boolean, actions: Merge
 private fun FileRow(index: Int, count: Int, source: ToolSource, actions: MergeActions, modifier: Modifier) {
     val earlier = stringResource(R.string.scan_move_earlier)
     val later = stringResource(R.string.scan_move_later)
-    Column(modifier.fillMaxWidth().background(Color.White)) {
+    Column(modifier.fillMaxWidth().background(DogColors.Surface)) {
         Row(
             Modifier.fillMaxWidth()
                 .semantics(mergeDescendants = true) {

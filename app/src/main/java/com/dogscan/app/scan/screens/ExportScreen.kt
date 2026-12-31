@@ -119,7 +119,7 @@ fun ExportScreen(pages: List<Page>, load: PageLoader, options: ExportOptions, ac
 private fun FormatCard(options: ExportOptions, format: Format, name: Int, note: String, actions: ExportActions) {
     val on = options.format == format
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(DogShapes.Main).background(Color.White)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(DogShapes.Main).background(DogColors.Surface)
             .border(1.dp, if (on) DogColors.Ink else DogColors.Line, DogShapes.Main)
             .selectable(on, role = Role.RadioButton) { actions.change(options.copy(format = format)) }
             .padding(horizontal = 12.dp, vertical = 6.dp),

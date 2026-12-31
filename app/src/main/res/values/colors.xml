@@ -1,4 +1,5 @@
 <resources>
     <color name="white">#FFFFFFFF</color>
-    <color name="background">#FFF4F6F8</color>
+    <color name="background">#FFF6F7F8</color>
+    <color name="ink">#FF14181F</color>
 </resources>

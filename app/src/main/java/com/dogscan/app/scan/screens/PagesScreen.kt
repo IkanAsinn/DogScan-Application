@@ -85,7 +85,7 @@ fun PagesScreen(title: String, pages: List<Page>, load: PageLoader, actions: Pag
                     if (result == SnackbarResult.ActionPerformed) actions.undo()
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { Snackbar(it, actionColor = Color.White) }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) { Snackbar(it, actionColor = DogColors.OnInk) }
         }
         Text(
             stringResource(R.string.scan_reorder_hint), Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -147,7 +147,7 @@ private fun Thumbnail(
                 .semantics { contentDescription = delete },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(28.dp).background(DogColors.Ink.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).background(DogColors.OnPaper.copy(alpha = .6f), CircleShape), contentAlignment = Alignment.Center) {
                 DogIcon(R.drawable.ic_trash, size = 16.dp, tint = Color.White)
             }
         }

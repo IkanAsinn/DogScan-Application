@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -53,7 +54,7 @@ import kotlinx.coroutines.flow.drop
 
 /** White bar at the bottom of a viewer. Fixed height, so very large system fonts stop growing at 130 %. */
 @Composable
-fun ViewerBar(actions: @Composable RowScope.() -> Unit) = Column(Modifier.fillMaxWidth().background(Color.White)) {
+fun ViewerBar(actions: @Composable RowScope.() -> Unit) = Column(Modifier.fillMaxWidth().background(DogColors.Surface)) {
     HorizontalDivider(color = DogColors.Line)
     val density = LocalDensity.current
     val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -67,7 +68,7 @@ fun ViewerBar(actions: @Composable RowScope.() -> Unit) = Column(Modifier.fillMa
 fun SearchHeader(
     query: String, status: String, hasMatches: Boolean,
     onQuery: (String) -> Unit, onStep: (Int) -> Unit, onClose: () -> Unit,
-) = Column(Modifier.fillMaxWidth().background(Color.White)) {
+) = Column(Modifier.fillMaxWidth().background(DogColors.Surface)) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
@@ -84,7 +85,8 @@ fun SearchHeader(
                 snapshotFlow { text.text.toString() }.drop(1).collect { report(it) }
             }
             BasicTextField(
-                text, Modifier.fillMaxWidth().focusRequester(focus), textStyle = style, lineLimits = TextFieldLineLimits.SingleLine,
+                text, Modifier.fillMaxWidth().focusRequester(focus), textStyle = style,
+                cursorBrush = SolidColor(DogColors.Ink), lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 onKeyboardAction = { onStep(1) },
                 decorator = { field ->

@@ -343,14 +343,14 @@ private fun Thumbnail(pages: PageDocument, page: Int, quarters: Int, number: Int
     Box(modifier.fillMaxWidth().aspectRatio(.707f), contentAlignment = Alignment.Center) {
         Box(
             Modifier.aspectRatio(if (quarters % 2 == 0) ratio else 1 / ratio).shadow(4.dp).background(Color.White)
-                .then(if (on) Modifier.border(2.dp, DogColors.Ink) else Modifier).semantics { contentDescription = label },
+                .then(if (on) Modifier.border(2.dp, DogColors.Chosen) else Modifier).semantics { contentDescription = label },
         ) { if (shown != null) Image(shown, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
         Box(
             Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp)
-                .background(if (on) DogColors.Ink else Color.White, CircleShape)
-                .border(1.5.dp, if (on) DogColors.Ink else DogColors.Muted, CircleShape),
+                .background(if (on) DogColors.Chosen else Color.White, CircleShape)
+                .border(1.5.dp, if (on) DogColors.Chosen else DogColors.PaperMuted, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { if (on) DogIcon(R.drawable.ic_check, size = 16.dp, tint = Color.White) }
+        ) { if (on) DogIcon(R.drawable.ic_check, size = 16.dp, tint = DogColors.OnChosen) }
     }
 }
 

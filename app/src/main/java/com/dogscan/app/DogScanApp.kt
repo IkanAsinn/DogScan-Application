@@ -23,6 +23,7 @@ import com.dogscan.app.scan.scanGraph
 import com.dogscan.app.scan.session.ScanMode
 import com.dogscan.app.tools.Tool
 import com.dogscan.app.tools.ToolHost
+import com.dogscan.app.ui.DogColors
 import com.dogscan.app.viewer.ViewerScreen
 import kotlinx.coroutines.CancellationException
 
@@ -79,7 +80,7 @@ fun DogScanApp(incoming: Uri?, onIncomingOpened: () -> Unit) {
         onIncomingOpened()
     }
     val shown by nav.currentBackStackEntryAsState()
-    DarkSystemBars(shown?.destination?.route in DARK_SCREENS)
+    DarkSystemBars(DogColors.night || shown?.destination?.route in DARK_SCREENS)
     NavHost(nav, startDestination = Routes.LIBRARY) {
         composable(Routes.LIBRARY) { entry ->
             LibraryScreen(

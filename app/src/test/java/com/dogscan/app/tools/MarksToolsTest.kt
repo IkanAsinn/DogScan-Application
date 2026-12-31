@@ -245,7 +245,7 @@ class MarksToolsTest {
     private val source get() = ToolSource("1", "Contract", DocKind.PDF, File(folder, "none.pdf"), FakePages(count = 12))
 
     private fun show(content: @Composable () -> Unit) = rule.setContent {
-        CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Main) { DogScanTheme(content) }
+        CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Main) { DogScanTheme(content = content) }
     }
 
     private fun capture(name: String) {

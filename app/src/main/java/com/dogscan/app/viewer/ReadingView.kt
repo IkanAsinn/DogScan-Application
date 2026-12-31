@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import com.dogscan.app.ui.DogColors
 
 /** Matches inside the reading view: which one is shown, out of how many. */
 data class WebMatches(val current: Int = 0, val count: Int = 0)
@@ -34,7 +36,9 @@ fun ReadingView(html: String, search: WebSearch, onMatches: (WebMatches) -> Unit
     val context = LocalContext.current
     val report by rememberUpdatedState(onMatches)
     var loaded by remember { mutableStateOf(false) }
-    val web = remember(html) {
+    val night = DogColors.night
+    val web = remember(html, night) {
+        loaded = false
         WebView(context).apply {
             settings.javaScriptEnabled = false
             settings.blockNetworkLoads = true
@@ -44,7 +48,7 @@ fun ReadingView(html: String, search: WebSearch, onMatches: (WebMatches) -> Unit
             settings.displayZoomControls = false
             // Follows the system font size.
             settings.textZoom = (resources.configuration.fontScale * 100).toInt()
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(if (night) 0xFF191919.toInt() else Color.WHITE)
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
                 override fun onPageFinished(view: WebView, url: String) {
@@ -52,7 +56,7 @@ fun ReadingView(html: String, search: WebSearch, onMatches: (WebMatches) -> Unit
                 }
             }
             setFindListener { active, count, done -> if (done) report(WebMatches(active, count)) }
-            loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+            loadDataWithBaseURL(null, if (night) nightReadingHtml(html) else html, "text/html", "utf-8", null)
         }
     }
     LaunchedEffect(web, loaded, search.query) {
@@ -63,5 +67,5 @@ fun ReadingView(html: String, search: WebSearch, onMatches: (WebMatches) -> Unit
     }
     LaunchedEffect(web, search.step) { if (search.step > 0) web.findNext(search.forward) }
     // Without the clip the web view paints over the header.
-    AndroidView({ web }, modifier.fillMaxSize().clipToBounds(), onRelease = WebView::destroy)
+    key(web) { AndroidView({ web }, modifier.fillMaxSize().clipToBounds(), onRelease = WebView::destroy) }
 }

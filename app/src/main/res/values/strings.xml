@@ -10,6 +10,8 @@
     <string name="share">Share</string>
     <string name="try_again">Try again</string>
 
+    <string name="no_picker">This phone has no app for choosing files.</string>
+
     <!-- Shown below the app name in the "Open with" list of Android -->
     <string name="opens_pdf">PDF Viewer</string>
     <string name="opens_word">Word Viewer</string>

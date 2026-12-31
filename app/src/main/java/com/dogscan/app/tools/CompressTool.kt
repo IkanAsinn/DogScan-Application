@@ -261,7 +261,7 @@ fun CompressScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                 PagePicture(source.pages, 0, 600, stringResource(R.string.scan_page_number, 1))
             }
             Column(
-                Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().background(DogColors.Surface).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(R.string.compress_now, size), style = MaterialTheme.typography.titleSmall)

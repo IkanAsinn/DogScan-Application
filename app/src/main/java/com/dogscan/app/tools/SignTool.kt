@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.dogscan.app.R
 import com.dogscan.app.data.decodeImage
+import com.dogscan.app.data.open
 import com.dogscan.app.scan.screens.LocalImageDispatcher
 import com.dogscan.app.scan.session.newId
 import com.dogscan.app.ui.DogColors
@@ -182,7 +183,7 @@ fun SignScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
         tools = {
             ToolAction(R.drawable.ic_sign, stringResource(R.string.marks_signature), { sheet = true })
             ToolAction(R.drawable.ic_calendar, stringResource(R.string.marks_date), {
-                val date = textBitmap(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date()), DogColors.Ink.toArgb())
+                val date = textBitmap(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date()), DogColors.OnPaper.toArgb())
                 val file = File(work.folder.apply { mkdirs() }, "date-${newId()}.png")
                 file.outputStream().use { date.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 place(file, .22f, .85f)
@@ -235,7 +236,7 @@ fun SignScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
     if (sheet) SignatureSheet(
         saved, { pictures[it.path] }, ::use, { it.delete(); saved = store.list() },
         onDraw = { sheet = false; drawing = true },
-        onPhoto = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onPhoto = { pick.open(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onDismiss = { sheet = false },
     )
     if (drawing) SignaturePad(
@@ -266,7 +267,7 @@ private fun MarkOnPage(
     val name = stringResource(R.string.marks_placed)
     Box(
         Modifier.offset { IntOffset(left.roundToInt(), top.roundToInt()) }.size(frameWidth.toDp(), frameHeight.toDp())
-            .then(if (selected) Modifier.border(1.dp, DogColors.Ink) else Modifier)
+            .then(if (selected) Modifier.border(1.dp, DogColors.OnPaper) else Modifier)
             .systemGestureExclusion()
             .pointerInput(Unit) { detectTapGestures { select() } }
             .pointerInput(scale) {
@@ -309,7 +310,7 @@ private fun MarkOnPage(
 private fun Handle(icon: Int, label: String, modifier: Modifier) = Box(
     modifier.size(44.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center,
 ) {
-    Box(Modifier.size(24.dp).background(Color.White, CircleShape).border(1.dp, DogColors.Ink, CircleShape), Alignment.Center) {
-        DogIcon(icon, size = 14.dp, tint = DogColors.Ink)
+    Box(Modifier.size(24.dp).background(Color.White, CircleShape).border(1.dp, DogColors.OnPaper, CircleShape), Alignment.Center) {
+        DogIcon(icon, size = 14.dp, tint = DogColors.OnPaper)
     }
 }

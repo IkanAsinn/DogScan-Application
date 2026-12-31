@@ -58,7 +58,7 @@ fun AboutScreen(onBack: () -> Unit) = Column(Modifier.fillMaxSize().background(D
         items(components) { component ->
             // Selectable rather than clickable: the app has no network access, the user copies the address.
             SelectionContainer {
-                Column(Modifier.fillMaxWidth().clip(DogShapes.Main).background(Color.White).padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().clip(DogShapes.Main).background(DogColors.Surface).padding(14.dp)) {
                     Text(component.name, style = MaterialTheme.typography.titleSmall)
                     Text(component.license, style = MaterialTheme.typography.bodySmall)
                     Text(component.source, color = DogColors.Word, style = MaterialTheme.typography.bodySmall)

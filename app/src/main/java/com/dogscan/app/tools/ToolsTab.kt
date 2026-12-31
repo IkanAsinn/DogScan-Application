@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dogscan.app.R
+import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogShapes
 
 /** All tools in groups, the third tab of the home screen. */
@@ -43,7 +44,7 @@ fun ToolsTab(onTool: (Tool) -> Unit, bottomSpace: PaddingValues) = LazyColumn(
             )
             ToolTiles(
                 Tool.entries.filter { it.group == group }, onTool,
-                Modifier.background(Color.White, DogShapes.Main).padding(horizontal = 4.dp, vertical = 6.dp),
+                Modifier.background(DogColors.Surface, DogShapes.Main).padding(horizontal = 4.dp, vertical = 6.dp),
             )
         }
     }

@@ -76,6 +76,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.dogscan.app.R
+import com.dogscan.app.data.open
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogShapes
 import com.dogscan.app.ui.IconAction
@@ -397,7 +398,7 @@ fun ScanCodeScreen(work: ToolWork, onBack: () -> Unit) {
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                 )
             },
-            picture = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            picture = { gallery.open(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             again = { text = null },
             copy = { value, secret ->
                 copy(context, value, secret)
@@ -455,8 +456,8 @@ private fun LightSystemBarIcons() {
     }
     DisposableEffect(controller) {
         onDispose {
-            controller.isAppearanceLightStatusBars = true
-            controller.isAppearanceLightNavigationBars = true
+            controller.isAppearanceLightStatusBars = !DogColors.night
+            controller.isAppearanceLightNavigationBars = !DogColors.night
         }
     }
 }
@@ -494,7 +495,6 @@ internal fun CodeLayout(
             }
             SecondaryButton(
                 stringResource(R.string.code_from_picture), actions.picture, icon = R.drawable.ic_image,
-                container = DogColors.DarkButton,
             )
         }
     }
@@ -539,14 +539,14 @@ private fun NoCamera(access: CodeAccess, allow: () -> Unit) = Column(
         val label = if (access == CodeAccess.ASK) R.string.scan_permission_allow else R.string.scan_permission_settings
         SecondaryButton(
             stringResource(label), allow,
-            container = Color.White, content = DogColors.Ink,
+            container = Color.White, content = DogColors.OnPaper,
         )
     }
 }
 
 @Composable
 private fun FoundPanel(found: CodeContent, actions: CodeActions) = Column(
-    Modifier.fillMaxWidth().clip(DogShapes.Sheet).background(Color.White).navigationBarsPadding()
+    Modifier.fillMaxWidth().clip(DogShapes.Sheet).background(DogColors.Surface).navigationBarsPadding()
         .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {

@@ -69,7 +69,7 @@ fun SignatureSheet(
     onDraw: () -> Unit, onPhoto: () -> Unit, onDismiss: () -> Unit,
 ) = ModalBottomSheet(
     onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = DogShapes.Sheet,
-    containerColor = Color.White,
+    containerColor = DogColors.Surface,
 ) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()
@@ -86,14 +86,14 @@ fun SignatureSheet(
                 files.forEachIndexed { column, file ->
                     val number = row * 2 + column + 1
                     val use = stringResource(R.string.marks_use_signature, number)
-                    Box(Modifier.weight(1f).height(76.dp).clip(DogShapes.Main).border(1.dp, DogColors.Line, DogShapes.Main)) {
+                    Box(Modifier.weight(1f).height(76.dp).clip(DogShapes.Main).background(Color.White).border(1.dp, DogColors.Line, DogShapes.Main)) {
                         Box(
                             Modifier.fillMaxSize().clickable { onUse(file) }.semantics { contentDescription = use }
                                 .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 40.dp),
                         ) { picture(file)?.let { Image(it, null, Modifier.fillMaxSize()) } }
                         IconAction(
                             R.drawable.ic_trash, stringResource(R.string.marks_delete_signature, number), { onDelete(file) },
-                            Modifier.align(Alignment.TopEnd), tint = DogColors.Muted,
+                            Modifier.align(Alignment.TopEnd), tint = DogColors.PaperMuted,
                         )
                     }
                 }
@@ -125,7 +125,7 @@ fun SignaturePad(onDone: (List<Stroke>, base: Float) -> Unit, onDismiss: () -> U
     var moved by remember { mutableIntStateOf(0) }
     val base = with(LocalDensity.current) { 3.dp.toPx() }
 
-    Column(Modifier.fillMaxSize().background(Color.White).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(DogColors.Surface).safeDrawingPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -140,11 +140,11 @@ fun SignaturePad(onDone: (List<Stroke>, base: Float) -> Unit, onDismiss: () -> U
         val area = stringResource(R.string.marks_draw_area)
         Box(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(DogShapes.Main).border(1.dp, DogColors.Line, DogShapes.Main),
+                .clip(DogShapes.Main).background(Color.White).border(1.dp, DogColors.Line, DogShapes.Main),
             contentAlignment = Alignment.Center,
         ) {
             if (strokes.isEmpty() && moved == 0) {
-                Text(stringResource(R.string.marks_sign_here), color = DogColors.Muted, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.marks_sign_here), color = DogColors.PaperMuted, textAlign = TextAlign.Center)
             }
             Canvas(
                 Modifier.fillMaxSize().clipToBounds().systemGestureExclusion().semantics { contentDescription = area }

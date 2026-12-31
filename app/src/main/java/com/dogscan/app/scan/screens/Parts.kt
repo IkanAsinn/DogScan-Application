@@ -82,7 +82,7 @@ fun DarkActionBar(
     ) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp), content = tools)
         // White, so that it stands out on the dark bar.
-        SecondaryButton(action, onAction, container = Color.White, content = DogColors.Ink, enabled = enabled)
+        SecondaryButton(action, onAction, container = Color.White, content = DogColors.OnPaper, enabled = enabled)
     }
 }
 

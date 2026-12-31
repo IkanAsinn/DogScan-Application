@@ -125,7 +125,7 @@ fun ExtractTextScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
 
 @Composable
 private fun TextSheet(pages: List<String>, modifier: Modifier) = SelectionContainer(modifier.padding(horizontal = 12.dp)) {
-    LazyColumn(Modifier.fillMaxSize().background(Color.White), contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(DogColors.Surface), contentPadding = PaddingValues(16.dp)) {
         itemsIndexed(pages) { index, page ->
             Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dogscan.app.R
+import com.dogscan.app.data.open
 import com.dogscan.app.scan.camera.CameraController
 import com.dogscan.app.scan.camera.Flash
 import com.dogscan.app.scan.camera.isUnevenlyLit
@@ -178,7 +179,7 @@ fun CameraRoute(vm: ScanViewModel, onTwoShots: () -> Unit, onPages: () -> Unit, 
         vm.import(uris.map { uri -> { checkNotNull(resolver.openInputStream(uri)) } }, ScanMode.valueOf(vm.mode))
     }
 
-    val pickPictures = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val pickPictures = { gallery.open(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     LaunchedEffect(Unit) {
         if (vm.startWithImport) {
             vm.startWithImport = false
@@ -383,7 +384,8 @@ fun ExportRoute(vm: ScanViewModel, onBack: () -> Unit) {
             change = { vm.options = it },
             save = {
                 if (options.format != ExportOptions.Format.IMAGES) {
-                    create.launch(
+                    create.open(
+                        context,
                         Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(options.format.mime)
                             .putExtra(Intent.EXTRA_TITLE, "${options.name}.${options.format.extension}"),
                     )

@@ -6,6 +6,7 @@ Android app that shows Word, Excel, PowerPoint and PDF files the way they look o
 - **Scanner**: finds the page, corrects the perspective, flattens curved paper, removes shadows and offers Clean, True color, Gray and B&W, or no filter at all. Printed photos keep their look; stamps and signatures can keep their color. Single, batch, book, ID card, slides and whiteboard modes, and a two-shot mode that joins a photo with flash and one without.
 - **Export**: one PDF with searchable text, separate JPG or PNG images, or a ZIP.
 - **Tools**: sign, watermark, merge, extract and reorder pages, lock and unlock, compress, print; convert to PDF, Word (editable text), PowerPoint (a picture for each page), images or one long image; extract text, ID photos with print sheets, a date stamp for photos, and a QR and bar code reader.
+- **Dark mode**: follows the phone, or is chosen in Settings. Pages of documents stay white.
 
 ## Build
 

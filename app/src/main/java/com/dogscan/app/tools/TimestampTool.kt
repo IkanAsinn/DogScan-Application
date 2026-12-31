@@ -57,6 +57,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -210,7 +211,7 @@ internal fun TimestampEditor(work: ToolWork, pictures: List<Picture>, source: Pi
                 if (pictures.size > 1) Thumbnails(pictures, index) { shown = it }
                 HorizontalDivider(color = DogColors.Line)
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = panelLimit).background(Color.White)
+                    Modifier.fillMaxWidth().heightIn(max = panelLimit).background(DogColors.Surface)
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -329,7 +330,7 @@ private fun Thumbnails(pictures: List<Picture>, selected: Int, onSelect: (Int) -
         val label = stringResource(R.string.timestamp_photo, number + 1)
         val thumbnail = rememberPicture(picture.file, 160)
         Box(
-            Modifier.size(52.dp).background(Color.White)
+            Modifier.size(52.dp).background(DogColors.Surface)
                 .border(if (number == selected) 2.dp else 1.dp, if (number == selected) DogColors.Ink else DogColors.Line)
                 .selectable(number == selected, role = Role.Tab) { onSelect(number) }.semantics { contentDescription = label }
                 .padding(2.dp),
@@ -348,7 +349,7 @@ private fun LineField(text: String, onChange: (String) -> Unit) {
     val label = stringResource(R.string.timestamp_line)
     BasicTextField(
         text, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { contentDescription = label },
-        singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = DogColors.Ink),
+        singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = DogColors.Ink), cursorBrush = SolidColor(DogColors.Ink),
     ) { field ->
         Box(
             Modifier.height(44.dp).clip(DogShapes.Main).border(1.dp, DogColors.Border, DogShapes.Main)

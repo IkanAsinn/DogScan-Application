@@ -246,7 +246,7 @@ class CameraToolsTest {
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent {
-            CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Unconfined) { DogScanTheme(content) }
+            CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Unconfined) { DogScanTheme(content = content) }
         }
         repeat(3) {
             rule.waitForIdle()

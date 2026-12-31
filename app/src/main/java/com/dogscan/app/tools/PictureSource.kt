@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.dogscan.app.R
 import com.dogscan.app.data.newShareFolder
+import com.dogscan.app.data.open
 import com.dogscan.app.scan.imaging.importPhoto
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
@@ -141,7 +142,7 @@ fun rememberPictureSource(work: ToolWork, several: Boolean, onPictures: (List<Pi
     return PictureSource(
         gallery = {
             val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            if (several) many.launch(request) else one.launch(request)
+            if (several) many.open(context, request) else one.open(context, request)
         },
         camera = {
             // Android refuses to open the camera app for an app that declares the permission and does not hold it.

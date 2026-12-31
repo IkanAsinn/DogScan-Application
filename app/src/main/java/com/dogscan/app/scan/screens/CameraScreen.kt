@@ -240,7 +240,7 @@ private fun NoCamera(access: CameraAccess, actions: CameraActions) = Column(
     if (access != CameraAccess.BROKEN) {
         SecondaryButton(
             stringResource(if (access == CameraAccess.ASK) R.string.scan_permission_allow else R.string.scan_permission_settings),
-            actions.allow, container = Color.White, content = DogColors.Ink,
+            actions.allow, container = Color.White, content = DogColors.OnPaper,
         )
     }
 }
@@ -305,7 +305,7 @@ private fun Controls(ui: CameraUi, actions: CameraActions, lastPage: ImageBitmap
                 Modifier.align(Alignment.TopEnd).heightIn(min = 18.dp).clip(CircleShape).background(Color.White)
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("${ui.pageCount}", color = DogColors.Ink, style = MaterialTheme.typography.labelSmall) }
+            ) { Text("${ui.pageCount}", color = DogColors.OnPaper, style = MaterialTheme.typography.labelSmall) }
         }
     }
 }

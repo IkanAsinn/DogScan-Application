@@ -1,10 +1,17 @@
 package com.dogscan.app.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -17,29 +24,53 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 
-/** A quiet palette of ink and white. [Yellow] is kept for the scan button, the shutter and the mark of what is chosen. */
+/**
+ * A quiet palette of ink and white, light or [night]. Pages of documents are paper: they stay white, and what is drawn on
+ * them uses [OnPaper]. The camera and crop screens are dark in both, with the colors named Dark.
+ * [Yellow] is kept for the scan button, the shutter and, at night, the mark of what is chosen.
+ */
 object DogColors {
-    val Ink = Color(0xFF14181F)
-    val Background = Color(0xFFF6F7F8)
-    val ViewerBackground = Color(0xFFECEEF1)
-    val Muted = Color(0xFF5C6570)
-    val Line = Color(0xFFE3E6EA)
-    val Border = Color(0xFFCDD3D9)
+    /** Set by [DogScanTheme]. A state, so that everything drawn with these colors is drawn again. */
+    var night by mutableStateOf(false)
+        internal set
+
+    private fun pick(light: Long, dark: Long) = Color(if (night) dark else light)
+
+    /** Text and icons, and the fill of the main button with [OnInk] on it. */
+    val Ink get() = pick(0xFF14181F, 0xFFE9ECF0)
+    val OnInk get() = pick(0xFFFFFFFF, 0xFF14181F)
+    val Background get() = pick(0xFFF6F7F8, 0xFF101318)
+    /** Bars, rows, cards and sheets. */
+    val Surface get() = pick(0xFFFFFFFF, 0xFF1A1F26)
+    val ViewerBackground get() = pick(0xFFECEEF1, 0xFF0B0D11)
+    val Muted get() = pick(0xFF5C6570, 0xFF9CA6B2)
+    val Line get() = pick(0xFFE3E6EA, 0xFF2B323B)
+    val Border get() = pick(0xFFCDD3D9, 0xFF434C57)
+    val Outline get() = pick(0xFF8C95A1, 0xFF717B87)
+    val Segment get() = pick(0xFFEAEDF0, 0xFF252C35)
+    /** The chosen part of a [Segment]. */
+    val Raised get() = pick(0xFFFFFFFF, 0xFF434D5A)
+    /** The mark on a chosen page, which is white in both. */
+    val Chosen get() = pick(0xFF14181F, 0xFFFFD12E)
+    val OnChosen get() = pick(0xFFFFFFFF, 0xFF14181F)
+
+    val OnPaper = Color(0xFF14181F)
+    val PaperMuted = Color(0xFF5C6570)
     val Yellow = Color(0xFFFFD12E)
     val Dark = Color(0xFF0E1116)
     val DarkPanel = Color(0xFF232A33)
     val DarkButton = Color(0xFF2A313B)
     val DarkSelected = Color(0xFF4A5462)
     val DarkMuted = Color(0xFFB8C0CA)
-    val Segment = Color(0xFFEAEDF0)
-    val Word = Color(0xFF1F5FBF)
-    val WordTint = Color(0xFFE3EAF4)
-    val Excel = Color(0xFF176B3E)
-    val ExcelTint = Color(0xFFE1EDE6)
-    val PowerPoint = Color(0xFFAD450B)
-    val PowerPointTint = Color(0xFFF5E8E0)
-    val Pdf = Color(0xFFB3261E)
-    val PdfTint = Color(0xFFF3E4E3)
+
+    val Word get() = pick(0xFF1F5FBF, 0xFF8AB4F2)
+    val WordTint get() = pick(0xFFE3EAF4, 0xFF1D2A3E)
+    val Excel get() = pick(0xFF176B3E, 0xFF7CCB9C)
+    val ExcelTint get() = pick(0xFFE1EDE6, 0xFF1B3125)
+    val PowerPoint get() = pick(0xFFAD450B, 0xFFF0A67E)
+    val PowerPointTint get() = pick(0xFFF5E8E0, 0xFF3A271D)
+    val Pdf get() = pick(0xFFB3261E, 0xFFF2938C)
+    val PdfTint get() = pick(0xFFF3E4E3, 0xFF3B2221)
 }
 
 /** Corner rule: pages 0, small things 6, buttons, cards and inputs 8, sheets and dialogs 12. */
@@ -77,19 +108,25 @@ private val DogTypography = Typography(
 )
 
 @Composable
-fun DogScanTheme(content: @Composable () -> Unit) {
+fun DogScanTheme(night: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    DogColors.night = night
+    val base = if (night) darkColorScheme() else lightColorScheme()
     MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = DogColors.Ink, onPrimary = Color.White,
-            secondary = DogColors.Yellow, onSecondary = DogColors.Ink,
+        colorScheme = base.copy(
+            primary = DogColors.Ink, onPrimary = DogColors.OnInk,
+            secondary = DogColors.Yellow, onSecondary = DogColors.OnPaper,
+            secondaryContainer = DogColors.Segment, onSecondaryContainer = DogColors.Ink,
             background = DogColors.Background, onBackground = DogColors.Ink,
-            surface = Color.White, onSurface = DogColors.Ink,
-            surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerLow = Color.White,
+            surface = DogColors.Surface, onSurface = DogColors.Ink,
+            surfaceContainer = DogColors.Surface, surfaceContainerHigh = DogColors.Surface, surfaceContainerLow = DogColors.Surface,
+            surfaceContainerHighest = DogColors.Segment,
             surfaceVariant = DogColors.Segment, onSurfaceVariant = DogColors.Muted,
-            outline = Color(0xFF8C95A1), outlineVariant = DogColors.Line,
+            outline = DogColors.Outline, outlineVariant = DogColors.Line,
+            inverseSurface = DogColors.Ink, inverseOnSurface = DogColors.OnInk, inversePrimary = DogColors.OnInk,
             error = DogColors.Pdf,
         ),
         typography = DogTypography,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides DogColors.Ink, content = content)
+    }
 }

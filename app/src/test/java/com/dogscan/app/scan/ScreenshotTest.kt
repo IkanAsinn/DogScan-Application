@@ -77,7 +77,7 @@ class ScreenshotTest {
     }
 
     private fun show(content: @Composable () -> Unit) = compose.setContent {
-        CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Unconfined) { DogScanTheme(content) }
+        CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Unconfined) { DogScanTheme(content = content) }
     }
 
     private fun capture(name: String) = compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")

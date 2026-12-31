@@ -87,13 +87,13 @@ fun ScreenHeader(
 /** The one filled button that moves the user forward. As wide as its text: it sits at the right end of an [ActionBar]. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true) =
-    FilledButton(text, onClick, modifier, DogColors.Ink, Color.White, icon, enabled)
+    FilledButton(text, onClick, modifier, DogColors.Ink, DogColors.OnInk, icon, enabled)
 
-/** The same button in other colors, for dark screens. */
+/** The same button for the screens that are always dark. */
 @Composable
 fun SecondaryButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null,
-    container: Color = DogColors.Ink, content: Color = Color.White, enabled: Boolean = true,
+    container: Color = DogColors.DarkButton, content: Color = Color.White, enabled: Boolean = true,
 ) = FilledButton(text, onClick, modifier, container, content, icon, enabled)
 
 @Composable
@@ -109,10 +109,10 @@ private fun FilledButton(
     Text(text, color = content, style = MaterialTheme.typography.titleSmall, maxLines = 1)
 }
 
-/** White button with a thin border. */
+/** Plain button with a thin border. */
 @Composable
 fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null) = Row(
-    modifier.minimumInteractiveComponentSize().height(40.dp).clip(DogShapes.Main).background(Color.White)
+    modifier.minimumInteractiveComponentSize().height(40.dp).clip(DogShapes.Main).background(DogColors.Surface)
         .border(1.dp, DogColors.Border, DogShapes.Main).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -123,11 +123,11 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 /** Filter chip: dark when selected. */
 @Composable
 fun FilterButton(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
-    modifier.minimumInteractiveComponentSize().height(32.dp).widthIn(min = 48.dp).clip(DogShapes.Small).background(if (selected) DogColors.Ink else Color.White)
+    modifier.minimumInteractiveComponentSize().height(32.dp).widthIn(min = 48.dp).clip(DogShapes.Small).background(if (selected) DogColors.Ink else DogColors.Surface)
         .border(1.dp, if (selected) DogColors.Ink else DogColors.Border, DogShapes.Small)
         .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp),
     contentAlignment = Alignment.Center,
-) { Text(text, color = if (selected) Color.White else DogColors.Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+) { Text(text, color = if (selected) DogColors.OnInk else DogColors.Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 
 /** Two or more equal choices in one track, for example "Same as PC" and "Reading view". */
 @Composable
@@ -138,7 +138,7 @@ fun SegmentedChoice(options: List<String>, selected: Int, onSelect: (Int) -> Uni
         val on = index == selected
         Box(
             Modifier.weight(1f).height(36.dp).clip(DogShapes.Small)
-                .background(if (!on) Color.Transparent else if (dark) DogColors.DarkSelected else Color.White)
+                .background(if (!on) Color.Transparent else if (dark) DogColors.DarkSelected else DogColors.Raised)
                 .selectable(on, role = Role.RadioButton) { onSelect(index) },
             contentAlignment = Alignment.Center,
         ) { Text(text, color = if (dark) Color.White else DogColors.Ink, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
@@ -157,7 +157,7 @@ fun DogSlider(
     val part = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
     Slider(
         state, onValueChange, modifier.height(44.dp), onValueChangeFinished = onValueChangeFinished,
-        thumb = { Box(Modifier.size(18.dp).shadow(2.dp, CircleShape).background(Color.White, CircleShape).border(1.5.dp, DogColors.Ink, CircleShape)) },
+        thumb = { Box(Modifier.size(18.dp).shadow(2.dp, CircleShape).background(DogColors.OnInk, CircleShape).border(1.5.dp, DogColors.Ink, CircleShape)) },
         track = {
             Box(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape).background(if (dark) DogColors.DarkSelected else DogColors.Border)) {
                 Box(Modifier.fillMaxWidth(part).height(3.dp).background(if (dark) Color.White else DogColors.Ink))
@@ -167,14 +167,14 @@ fun DogSlider(
 }
 
 /**
- * The white bar at the bottom of a screen that changes something: small [tools] on the left, one compact [action] on
+ * The bar at the bottom of a screen that changes something: small [tools] on the left, one compact [action] on
  * the right. The rest of the screen belongs to the document.
  */
 @Composable
 fun ActionBar(
     action: String, onAction: () -> Unit, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, enabled: Boolean = true,
     tools: @Composable RowScope.() -> Unit = {},
-) = Column(modifier.fillMaxWidth().background(Color.White)) {
+) = Column(modifier.fillMaxWidth().background(DogColors.Surface)) {
     HorizontalDivider(color = DogColors.Line)
     val density = LocalDensity.current
     // A fixed height, so very large system fonts stop growing at 130 %.

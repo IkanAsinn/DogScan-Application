@@ -8,11 +8,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.os.BundleCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.dogscan.app.data.Appearance
 import com.dogscan.app.ui.DogScanTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,12 +23,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        // The app is always light, whatever the phone is set to. DogScanApp changes the icons for its dark screens.
+        // DogScanApp sets the color of the icons for each screen.
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) take(intent)
         else incoming = BundleCompat.getParcelable(savedInstanceState, INCOMING, Uri::class.java)
-        setContent { DogScanTheme { DogScanApp(incoming, onIncomingOpened = { incoming = null }) } }
+        setContent {
+            val night = when (container.settings.appearance) {
+                Appearance.SYSTEM -> isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
+            DogScanTheme(night) { DogScanApp(incoming, onIncomingOpened = { incoming = null }) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

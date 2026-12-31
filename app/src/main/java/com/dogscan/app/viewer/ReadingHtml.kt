@@ -18,8 +18,24 @@ td,th{min-width:64px}
 </style>
 """
 
+/**
+ * Reading view at night. The document names its own colors, so all of them are turned around, with their hue kept, and
+ * pictures are turned back.
+ */
+private const val NIGHT = """
+<style>
+html{filter:invert(.9) hue-rotate(180deg)}
+img{filter:invert(1) hue-rotate(180deg)}
+</style>
+"""
+
 /** Puts the reading style last in the head, so it wins over the styles of the exported document. */
-fun readingHtml(html: String): String {
-    val end = html.indexOf("</head>", ignoreCase = true)
-    return if (end < 0) STYLE + html else html.substring(0, end) + STYLE + html.substring(end)
+fun readingHtml(html: String) = html.withStyle(STYLE)
+
+/** [html] is what [readingHtml] made. */
+fun nightReadingHtml(html: String) = html.withStyle(NIGHT)
+
+private fun String.withStyle(style: String): String {
+    val end = indexOf("</head>", ignoreCase = true)
+    return if (end < 0) style + this else substring(0, end) + style + substring(end)
 }

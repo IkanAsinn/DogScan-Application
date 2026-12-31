@@ -10,23 +10,24 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.dogscan.app.data.Appearance
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.DocKind
 import com.dogscan.app.data.Folder
 import com.dogscan.app.data.FolderEntry
+import com.dogscan.app.data.Settings
 import com.dogscan.app.data.kindOf
 import com.dogscan.app.library.AboutScreen
 import com.dogscan.app.library.FilesActions
 import com.dogscan.app.library.FilesTab
 import com.dogscan.app.library.HomeActions
 import com.dogscan.app.library.HomeState
-import com.dogscan.app.data.Settings
 import com.dogscan.app.library.HomeTab
-import com.dogscan.app.library.SettingsTab
-import com.dogscan.app.tools.ToolsTab
 import com.dogscan.app.library.LibraryScaffold
 import com.dogscan.app.library.Listing
+import com.dogscan.app.library.SettingsTab
 import com.dogscan.app.library.Tab
+import com.dogscan.app.tools.ToolsTab
 import com.dogscan.app.ui.DogScanTheme
 import com.dogscan.app.viewer.Content
 import com.dogscan.app.viewer.ViewerContent
@@ -37,6 +38,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +55,7 @@ class ScreenshotTest {
     private val cache = File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "shots").apply { mkdirs() }
     private val source = File(cache, "source.bin").apply { writeText("source") }
 
-    private fun show(content: @Composable () -> Unit) = rule.setContent { DogScanTheme(content) }
+    private fun show(content: @Composable () -> Unit) = rule.setContent { DogScanTheme(content = content) }
 
     /** Drawing asks for tiles, so a first capture is followed by the real one. */
     private fun capture(name: String) {
@@ -125,6 +127,23 @@ class ScreenshotTest {
     @Test fun about() {
         show { AboutScreen {} }
         capture("about")
+    }
+
+    @Test @Config(qualifiers = "+night") fun homeNight() {
+        home(sampleItems)
+        capture("home_night")
+    }
+
+    @Test fun appearanceIsKept() {
+        val settings = Settings(ApplicationProvider.getApplicationContext())
+        show { LibraryScaffold(Tab.SETTINGS, {}, {}) { space -> SettingsTab(settings, {}, space) } }
+        rule.onNodeWithText("Dark").performClick()
+        assertEquals(Appearance.DARK, Settings(ApplicationProvider.getApplicationContext()).appearance)
+    }
+
+    @Test @Config(qualifiers = "+night") fun excelNight() {
+        viewer("Budget 2027.xlsx")
+        capture("excel_night")
     }
 
     private fun viewer(name: String, office: FakeOffice = FakeOffice(), slides: Boolean = false): ViewerViewModel {

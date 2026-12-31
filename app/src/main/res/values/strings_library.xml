@@ -30,6 +30,10 @@
     <string name="remove_folder">Remove folder</string>
     <string name="settings_filter">Filter for new scans</string>
     <string name="settings_filter_note">You can still change it for each page.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_system">Same as phone</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
     <string name="settings_camera">Camera</string>
     <string name="settings_auto">Auto capture</string>
     <string name="settings_auto_note">Takes the photo when the page is held still</string>

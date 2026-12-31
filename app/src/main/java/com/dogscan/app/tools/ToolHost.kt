@@ -37,6 +37,7 @@ import com.dogscan.app.R
 import com.dogscan.app.container
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.mimeTypeOf
+import com.dogscan.app.data.open
 import com.dogscan.app.data.supportedMimeTypes
 import com.dogscan.app.scan.export.Exporter
 import com.dogscan.app.scan.export.MlKitTextReader
@@ -78,7 +79,7 @@ fun ToolHost(tool: Tool, documentId: String?, onBack: () -> Unit, onOpen: (DocIt
     val pickSeveral = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) model.add(uris) else if (model.sources.isEmpty()) onBack()
     }
-    val pick = { if (tool.needs == Needs.DOCUMENTS) pickSeveral.launch(supportedMimeTypes) else pickOne.launch(supportedMimeTypes) }
+    val pick = { if (tool.needs == Needs.DOCUMENTS) pickSeveral.open(context, supportedMimeTypes) else pickOne.open(context, supportedMimeTypes) }
     LaunchedEffect(Unit) {
         if (!asked && tool.needs != Needs.NOTHING) {
             asked = true
@@ -178,7 +179,8 @@ private fun Result(model: ToolViewModel, result: ToolResult) {
         when (result) {
             is ToolResult.Document -> {
                 val file = "${safeName(model.name, "DogScan")}.${result.file.extension}"
-                create.launch(
+                create.open(
+                    context,
                     Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mimeTypeOf(file))
                         .putExtra(Intent.EXTRA_TITLE, file),
                 )

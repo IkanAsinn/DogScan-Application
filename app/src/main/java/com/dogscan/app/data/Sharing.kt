@@ -1,9 +1,13 @@
 package com.dogscan.app.data
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
 import androidx.core.content.FileProvider
+import com.dogscan.app.R
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -30,4 +34,11 @@ suspend fun shareDocument(context: Context, documents: DocumentRepository, item:
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(item.name, uri)
     context.startActivity(Intent.createChooser(send, null))
+}
+
+/** Starts a picker of the phone. A few phones have none; the user is told then. */
+fun <T> ActivityResultLauncher<T>.open(context: Context, input: T) = try {
+    launch(input)
+} catch (e: ActivityNotFoundException) {
+    Toast.makeText(context, R.string.no_picker, Toast.LENGTH_LONG).show()
 }

@@ -34,11 +34,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.dogscan.app.BuildConfig
 import com.dogscan.app.R
+import com.dogscan.app.data.Appearance
 import com.dogscan.app.data.Settings
 import com.dogscan.app.scan.screens.nameOf
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
 import com.dogscan.app.ui.DogShapes
+import com.dogscan.app.ui.SegmentedChoice
 import com.dogscan.scan.Look
 
 @Composable
@@ -62,6 +64,13 @@ fun SettingsTab(settings: Settings, onAbout: () -> Unit, bottomSpace: PaddingVal
                 }
             }
         }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.settings_appearance), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        SegmentedChoice(
+            listOf(R.string.settings_system, R.string.settings_light, R.string.settings_dark).map { stringResource(it) },
+            settings.appearance.ordinal, { settings.appearance = Appearance.entries[it] },
+        )
     }
     Section(stringResource(R.string.settings_camera), null) {
         Row(
@@ -93,5 +102,5 @@ private fun Section(title: String, note: String?, content: @Composable ColumnSco
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         if (note != null) Text(note, color = DogColors.Muted, style = MaterialTheme.typography.bodySmall)
-        Column(Modifier.fillMaxWidth().clip(DogShapes.Main).background(Color.White), content = content)
+        Column(Modifier.fillMaxWidth().clip(DogShapes.Main).background(DogColors.Surface), content = content)
     }

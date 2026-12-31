@@ -110,10 +110,10 @@ fun LightScreen(
                 if (filtered) CompareChip(comparing, { comparing = it }, Modifier.align(Alignment.BottomEnd))
             }
             // Held sideways, the panel stands beside the page, in place of the strip, so that the page keeps its height.
-            if (wide && open) Box(Modifier.width(300.dp).fillMaxHeight().background(Color.White).verticalScroll(rememberScrollState())) {
+            if (wide && open) Box(Modifier.width(300.dp).fillMaxHeight().background(DogColors.Surface).verticalScroll(rememberScrollState())) {
                 Adjust(look, strength, keepInk, actions.change)
             } else if (wide) Column(
-                Modifier.fillMaxHeight().background(Color.White).verticalScroll(rememberScrollState()).padding(8.dp).selectableGroup(),
+                Modifier.fillMaxHeight().background(DogColors.Surface).verticalScroll(rememberScrollState()).padding(8.dp).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) { Filters(look, thumbnails, select) }
         }
@@ -121,7 +121,7 @@ fun LightScreen(
         HorizontalDivider(color = DogColors.Line)
         // On a short screen the panel takes the place of the strip.
         if (!wide && !(open && short)) Row(
-            Modifier.fillMaxWidth().background(Color.White).horizontalScroll(rememberScrollState())
+            Modifier.fillMaxWidth().background(DogColors.Surface).horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 6.dp).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) { Filters(look, thumbnails, select) }
@@ -157,7 +157,7 @@ private fun Filters(selected: Look, pictures: Map<Look, ImageBitmap?>, onSelect:
         val on = look == selected
         Box(
             Modifier.size(64.dp, 76.dp).clip(DogShapes.Small).background(DogColors.Segment)
-                .border(if (on) 2.dp else 1.dp, if (on) DogColors.Ink else DogColors.Line, DogShapes.Small)
+                .border(if (on) 2.dp else 1.dp, if (on) DogColors.Chosen else DogColors.Line, DogShapes.Small)
                 .selectable(on, role = Role.RadioButton) { onSelect(look) },
         ) {
             pictures[look]?.let {
@@ -166,8 +166,8 @@ private fun Filters(selected: Look, pictures: Map<Look, ImageBitmap?>, onSelect:
             Text(
                 stringResource(nameOf(look)),
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(if (on) DogColors.Ink else Color.White.copy(alpha = .92f)).padding(vertical = 2.dp),
-                color = if (on) Color.White else DogColors.Ink, style = MaterialTheme.typography.labelMedium,
+                    .background(if (on) DogColors.Chosen else DogColors.Surface.copy(alpha = .92f)).padding(vertical = 2.dp),
+                color = if (on) DogColors.OnChosen else DogColors.Ink, style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -178,11 +178,11 @@ private fun Filters(selected: Look, pictures: Map<Look, ImageBitmap?>, onSelect:
 private fun CompareChip(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) = CappedFont {
     Box(modifier.height(44.dp).toggleable(on, role = Role.Switch, onValueChange = onChange), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.background(if (on) DogColors.Ink else Color.White, DogShapes.Small)
+            Modifier.background(if (on) DogColors.Ink else DogColors.Surface, DogShapes.Small)
                 .border(1.dp, if (on) DogColors.Ink else DogColors.Border, DogShapes.Small).height(32.dp).padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            val color = if (on) Color.White else DogColors.Ink
+            val color = if (on) DogColors.OnInk else DogColors.Ink
             DogIcon(R.drawable.ic_compare, size = 16.dp, tint = color)
             Text(stringResource(R.string.scan_compare_short), color = color, style = MaterialTheme.typography.labelMedium)
         }
@@ -191,7 +191,7 @@ private fun CompareChip(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modi
 
 @Composable
 private fun Adjust(look: Look, strength: Float, keepInk: Boolean, change: (Look, Float, Boolean) -> Unit) =
-    Column(Modifier.fillMaxWidth().background(Color.White).padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
+    Column(Modifier.fillMaxWidth().background(DogColors.Surface).padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
         var shown by remember(strength) { mutableFloatStateOf(strength) }
         val name = stringResource(R.string.scan_shadow_removal)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -234,10 +234,10 @@ private fun Comparison(before: ImageBitmap, after: ImageBitmap) {
             contentScale = ContentScale.FillBounds,
         )
         val x = (constraints.maxWidth * split).roundToInt()
-        Box(Modifier.offset { IntOffset(x - 1.dp.roundToPx(), 0) }.width(2.dp).fillMaxHeight().background(DogColors.Ink))
+        Box(Modifier.offset { IntOffset(x - 1.dp.roundToPx(), 0) }.width(2.dp).fillMaxHeight().background(DogColors.OnPaper))
         Box(
             Modifier.align(Alignment.CenterStart).offset { IntOffset(x - 16.dp.roundToPx(), 0) }.size(32.dp)
-                .background(DogColors.Ink, CircleShape),
+                .background(DogColors.OnPaper, CircleShape),
             contentAlignment = Alignment.Center,
         ) { DogIcon(R.drawable.ic_compare, size = 18.dp, tint = Color.White) }
     }

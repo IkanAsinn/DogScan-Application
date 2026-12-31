@@ -125,7 +125,7 @@ fun ViewerContent(
             )
         } else {
             val searchable = content is Content.PlainText || content is Content.Pages && item?.kind != DocKind.IMAGE
-            Column(Modifier.background(Color.White)) {
+            Column(Modifier.background(DogColors.Surface)) {
                 ScreenHeader(item?.name.orEmpty(), subtitle(model), onBack) {
                     if (searchable) IconAction(R.drawable.ic_search, stringResource(R.string.search_document), model::openSearch)
                     if (item != null) MoreMenu({ showDetails = true }, { onRemove(item) })
@@ -290,7 +290,7 @@ private fun Details(item: DocItem, onClose: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Sheet(onClose: () -> Unit, rows: LazyListScope.() -> Unit) =
-    ModalBottomSheet(onClose, containerColor = Color.White) { LazyColumn(content = rows) }
+    ModalBottomSheet(onClose, containerColor = DogColors.Surface) { LazyColumn(content = rows) }
 
 @Composable
 private fun SheetRow(text: String, indent: Int = 0, selected: Boolean = false, onClick: () -> Unit) {

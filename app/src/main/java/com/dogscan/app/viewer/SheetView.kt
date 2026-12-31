@@ -57,10 +57,11 @@ import com.dogscan.app.R
 import com.dogscan.app.ui.DogColors
 import kotlinx.coroutines.launch
 
-private val HeaderFill = Color(0xFFF0F2F4)
-private val HeaderLine = Color(0xFFD3D8DD)
-private val SelectedFill = Color(0xFFCFE6D8)
-private val SelectedText = Color(0xFF0F5130)
+private val HeaderFill get() = if (DogColors.night) Color(0xFF20262E) else Color(0xFFF0F2F4)
+private val HeaderLine get() = if (DogColors.night) Color(0xFF39424D) else Color(0xFFD3D8DD)
+private val SelectedFill get() = if (DogColors.night) Color(0xFF254634) else Color(0xFFCFE6D8)
+private val SelectedText get() = if (DogColors.night) Color(0xFFA9E3C1) else Color(0xFF0F5130)
+/** On the cells, which are white in both. */
 private val Green = Color(0xFF1B6B41)
 
 private val ColumnHeaderHeight = 28.dp
@@ -71,7 +72,7 @@ private const val TWIPS_PER_PIXEL = 15f
 
 @Composable
 fun SheetView(state: SheetState, tiles: TileCache, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(DogColors.Surface)) {
         CellBar(state.selection)
         val sheet = state.sheet
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -237,7 +238,7 @@ private fun SheetTabs(state: SheetState) = Column(Modifier.fillMaxWidth().backgr
                 Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp, max = 240.dp)
                     .selectable(on, role = Role.Tab) { state.index = index }
                     .drawBehind {
-                        if (on) drawRect(Green, Offset(0f, this.size.height - 3.dp.toPx()), Size(this.size.width, 3.dp.toPx()))
+                        if (on) drawRect(SelectedText, Offset(0f, this.size.height - 3.dp.toPx()), Size(this.size.width, 3.dp.toPx()))
                     }
                     .padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,

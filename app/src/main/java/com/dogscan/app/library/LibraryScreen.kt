@@ -27,6 +27,7 @@ import com.dogscan.app.R
 import com.dogscan.app.container
 import com.dogscan.app.data.DocItem
 import com.dogscan.app.data.decodeImage
+import com.dogscan.app.data.open
 import com.dogscan.app.data.shareDocument
 import com.dogscan.app.data.supportedMimeTypes
 import com.dogscan.app.tools.Tool
@@ -52,7 +53,7 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) 
 
     val openFile = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let(model::open) }
     val addFolder = rememberLauncherForActivityResult(OpenDocumentTree()) { uri -> uri?.let(model::addFolder) }
-    val pickFile = { openFile.launch(supportedMimeTypes) }
+    val pickFile = { openFile.open(context, supportedMimeTypes) }
 
     LaunchedEffect(model) { model.toShow.collect { show(it) } }
     LaunchedEffect(model) { model.failed.collect { Toast.makeText(context, R.string.cannot_open, Toast.LENGTH_LONG).show() } }
@@ -92,7 +93,7 @@ fun LibraryScreen(onOpen: (DocItem) -> Unit, onScan: () -> Unit, onTool: (Tool) 
                 folders, model.path.lastOrNull()?.name, model.listing,
                 FilesActions(
                     onOpenFile = pickFile,
-                    onAddFolder = { addFolder.launch(null) },
+                    onAddFolder = { addFolder.open(context, null) },
                     onRemoveFolder = model::removeFolder,
                     onEnterFolder = { folder ->
                         val tree = Uri.parse(folder.uri)

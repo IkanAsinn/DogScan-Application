@@ -48,7 +48,7 @@ corners = "".join(f'        <path android:pathData="{c}" android:strokeColor="#F
 front = f'    <group android:scaleX="{s:.4f}" android:scaleY="{s:.4f}" android:translateX="23" android:translateY="23">\n{corners}'
 front += dog(.88, 82, 84).replace("    <", "        <") + "    </group>\n"
 vector("ic_launcher_foreground", front, 108, 108)
-vector("ic_splash", dog(.36, 72, 72), 288, 288)
+vector("ic_splash", dog(.36, 72, 72, "@color/ink"), 288, 288)
 (RES / "mipmap-anydpi-v26").mkdir(exist_ok=True)
 for n in ("ic_launcher", "ic_launcher_round"):
     (RES / f"mipmap-anydpi-v26/{n}.xml").write_text(

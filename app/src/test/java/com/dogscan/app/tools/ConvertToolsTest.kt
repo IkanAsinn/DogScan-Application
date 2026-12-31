@@ -228,7 +228,7 @@ class ConvertToolsTest {
 
     private fun shoot(name: String, waitFor: String? = null, content: @Composable () -> Unit) {
         compose.setContent {
-            CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Unconfined) { DogScanTheme(content) }
+            CompositionLocalProvider(LocalImageDispatcher provides Dispatchers.Unconfined) { DogScanTheme(content = content) }
         }
         if (waitFor != null) {
             compose.waitUntil(10_000) { compose.onAllNodesWithText(waitFor, true).fetchSemanticsNodes().isNotEmpty() }

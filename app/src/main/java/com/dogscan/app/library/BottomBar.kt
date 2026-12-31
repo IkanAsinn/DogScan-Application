@@ -70,7 +70,7 @@ fun LibraryBottomBar(tab: Tab, onTab: (Tab) -> Unit, onScan: () -> Unit, modifie
                     lineTo(0f, size.height)
                     close()
                 }
-                drawPath(fill, Color.White)
+                drawPath(fill, DogColors.Surface)
                 drawPath(edge, DogColors.Border, style = Stroke(1.dp.toPx()))
             }
             Row(Modifier.padding(top = Rise + 12.dp).fillMaxWidth().padding(horizontal = 8.dp).height(52.dp)) {
@@ -108,7 +108,7 @@ private fun ScanButton(onClick: () -> Unit, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(52.dp).background(DogColors.Yellow, CircleShape), contentAlignment = Alignment.Center) {
-            DogIcon(R.drawable.ic_scan, size = 24.dp, tint = DogColors.Ink)
+            DogIcon(R.drawable.ic_scan, size = 24.dp, tint = DogColors.OnPaper)
         }
         Text(stringResource(R.string.scan), color = DogColors.Ink, style = MaterialTheme.typography.labelSmall)
     }

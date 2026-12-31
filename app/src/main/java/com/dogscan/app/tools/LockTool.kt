@@ -79,7 +79,7 @@ fun LockScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                 PagePicture(source.pages, 0, 600, stringResource(R.string.scan_page_number, 1))
             }
             Column(
-                Modifier.fillMaxWidth().background(Color.White).verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().background(DogColors.Surface).verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {

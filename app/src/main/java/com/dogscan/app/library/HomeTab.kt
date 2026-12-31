@@ -33,7 +33,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -93,7 +95,7 @@ private fun Header(state: HomeState, actions: HomeActions) = Column(Modifier.pad
         Modifier.padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Image(painterResource(R.drawable.logo_mark), null, Modifier.size(32.dp))
+        Image(painterResource(R.drawable.logo_mark), null, Modifier.size(32.dp), colorFilter = ColorFilter.tint(DogColors.Ink))
         Text(stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
             style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         IconAction(R.drawable.ic_folder, stringResource(R.string.open_file), actions.onOpenFile)
@@ -120,7 +122,7 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
     val report by rememberUpdatedState(onQuery)
     LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { report(it) } }
     BasicTextField(
-        text, Modifier.fillMaxWidth(), textStyle = style, lineLimits = TextFieldLineLimits.SingleLine,
+        text, Modifier.fillMaxWidth(), textStyle = style, cursorBrush = SolidColor(DogColors.Ink), lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = { focus.clearFocus() },
         decorator = { field ->

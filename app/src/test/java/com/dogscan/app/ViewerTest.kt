@@ -21,6 +21,7 @@ import com.dogscan.app.viewer.columnName
 import com.dogscan.app.viewer.decodeText
 import com.dogscan.app.viewer.indexAt
 import com.dogscan.app.viewer.readPptxNotes
+import com.dogscan.app.viewer.nightReadingHtml
 import com.dogscan.app.viewer.readingHtml
 import com.dogscan.office.OfficeException
 import com.dogscan.office.SheetDocument
@@ -123,6 +124,13 @@ class ViewerTest {
 
         assertTrue(html.indexOf("p{}") < html.indexOf("font-size:17px"))
         assertTrue(html.indexOf("font-size:17px") < html.indexOf("</HEAD>"))
+    }
+
+    @Test fun `night style wins over the reading style`() {
+        val html = nightReadingHtml(readingHtml("<html><head></head><body/></html>"))
+
+        assertTrue(html.indexOf("font-size:17px") < html.indexOf("invert(.9)"))
+        assertTrue(html.indexOf("invert(.9)") < html.indexOf("</head>"))
     }
 
     private fun model(office: FakeOffice, repository: FakeRepository): ViewerViewModel {

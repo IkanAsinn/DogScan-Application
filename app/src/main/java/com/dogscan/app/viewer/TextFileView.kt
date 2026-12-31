@@ -25,7 +25,7 @@ fun TextFileView(content: Content.PlainText, search: Search, modifier: Modifier 
     val current = search.hit?.page
     LaunchedEffect(current) { if (current != null) list.scrollToItem(current) }
     SelectionContainer(modifier) {
-        LazyColumn(Modifier.fillMaxSize().background(Color.White), list, contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(Modifier.fillMaxSize().background(DogColors.Surface), list, contentPadding = PaddingValues(16.dp)) {
             itemsIndexed(content.rows.list) { index, row ->
                 Text(row, Modifier.fillMaxWidth().background(if (index == current) Color(0x66FFD12E) else Color.Transparent),
                     style = MaterialTheme.typography.bodyLarge)
