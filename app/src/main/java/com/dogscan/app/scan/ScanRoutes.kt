@@ -61,6 +61,7 @@ import com.dogscan.app.scan.session.ScanMode
 import com.dogscan.scan.FoundPage
 import com.dogscan.scan.Look
 import com.dogscan.scan.Quad
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -320,21 +321,29 @@ fun CropRoute(vm: ScanViewModel, pageId: String, shotIndex: Int, onBack: () -> U
 fun LightRoute(vm: ScanViewModel, pageId: String, onBack: () -> Unit, onDone: () -> Unit) {
     val session by vm.session.collectAsStateWithLifecycle()
     val page = session.pages.find { it.id == pageId } ?: return
+    val context = LocalContext.current
     // Lighting changes do not alter the picture before, so it is keyed on the geometry only.
     val geometry = page.copy(look = Look.CLEAN, strength = 1f, keepInk = true)
     BackHandler(onBack = onBack)
+    val before = rememberPicture(rememberPageFile(geometry, vm::plain))
+    val shown = rememberPageFile(page) { vm.preview(it.id) }
+    // One at a time and after the first preview, so that a new preview never waits for more than one of them.
+    val choice = page.copy(look = Look.CLEAN)
+    val small by produceState(emptyMap<Look, File>(), choice, shown != null) {
+        if (shown != null) Look.entries.forEach { look -> vm.thumbnail(choice, look)?.let { value = value + (look to it) } }
+    }
     LightScreen(
-        rememberPicture(rememberPageFile(geometry, vm::plain)),
-        rememberPicture(rememberPageFile(page) { vm.preview(it.id) }),
-        page.look, page.strength, page.keepInk,
+        before, rememberPicture(shown), page.look, page.strength, page.keepInk, session.pages.size,
+        Look.entries.associateWith { rememberPicture(small[it], 240) },
         LightActions(
             back = onBack,
             change = { look, strength, keepInk -> vm.setLook(pageId, look, strength, keepInk) },
+            rotate = { vm.rotate(pageId) },
             applyAll = {
                 vm.setLook(pageId, page.look, page.strength, page.keepInk, allPages = true)
-                onDone()
+                Toast.makeText(context, R.string.scan_applied_all, Toast.LENGTH_SHORT).show()
             },
-            thisPage = onDone,
+            done = onDone,
         ),
     )
 }

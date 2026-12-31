@@ -81,6 +81,7 @@ object Samples {
 
 class FakeImaging(var found: FoundPage? = FoundPage(Samples.quad, .9f), var canMerge: Boolean = true) : Imaging {
     val cuts = mutableListOf<Cut>()
+    val finishes = mutableListOf<Finish>()
 
     override fun findPage(photo: File) = found
 
@@ -91,8 +92,10 @@ class FakeImaging(var found: FoundPage? = FoundPage(Samples.quad, .9f), var canM
         Samples.page(0xFFEADFC6.toInt(), shadow = true).saveJpeg(out)
     }
 
-    override fun finish(cut: File, finish: Finish, out: File, maxSide: Int) =
+    override fun finish(cut: File, finish: Finish, out: File, maxSide: Int) {
+        finishes += finish
         Samples.page(title = if (finish.look == Look.BLACK_WHITE) "BLACK AND WHITE" else "RESIDENTIAL LEASE").saveJpeg(out)
+    }
 
     override fun merge(flashOff: File, flashOn: File, out: File): Boolean {
         if (canMerge) Samples.photo(shadow = false).saveJpeg(out)

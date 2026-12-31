@@ -22,20 +22,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,10 +57,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
 import com.dogscan.app.scan.camera.Flash
 import com.dogscan.app.scan.camera.frameToView
@@ -65,7 +67,7 @@ import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.DogIcon
 import com.dogscan.app.ui.DogShapes
 import com.dogscan.app.ui.IconAction
-import com.dogscan.app.ui.PrimaryButton
+import com.dogscan.app.ui.SecondaryButton
 import com.dogscan.scan.Quad
 
 enum class CameraAccess { GRANTED, ASK, DENIED, BROKEN }
@@ -117,7 +119,7 @@ fun CameraScreen(ui: CameraUi, actions: CameraActions, lastPage: ImageBitmap?, v
                 TopBar(ui, actions)
                 Viewfinder(ui, actions, viewfinder, Modifier.weight(1f).fillMaxWidth())
                 Modes(ui, actions)
-                Controls(ui, actions, lastPage, Modifier.padding(top = 16.dp, bottom = 24.dp))
+                Controls(ui, actions, lastPage, Modifier.padding(top = 4.dp, bottom = 8.dp))
             }
         }
     }
@@ -137,7 +139,7 @@ private fun TopBar(ui: CameraUi, actions: CameraActions) = Row(
         DogIcon(R.drawable.ic_auto, size = 18.dp, tint = if (ui.auto) DogColors.Yellow else DogColors.DarkMuted)
         Text(
             stringResource(if (ui.auto) R.string.scan_auto_on else R.string.scan_auto_off),
-            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            color = Color.White, style = MaterialTheme.typography.labelLarge,
         )
     }
     Box {
@@ -186,9 +188,8 @@ private fun Viewfinder(ui: CameraUi, actions: CameraActions, camera: @Composable
                 points.drop(1).forEach { lineTo(it.x, it.y) }
                 close()
             }
-            drawPath(path, DogColors.Yellow.copy(alpha = .1f))
-            drawPath(path, DogColors.Yellow, style = Stroke(3.dp.toPx()))
-            points.forEach { drawCircle(DogColors.Yellow, 8.dp.toPx(), Offset(it.x, it.y)) }
+            drawPath(path, DogColors.Yellow, style = Stroke(2.dp.toPx()))
+            points.forEach { drawCircle(Color.White, 5.dp.toPx(), Offset(it.x, it.y)) }
         }
         if (ui.mode == ScanMode.ID_CARD) CardGuide(ui.cardBack)
         if (ui.shadowHint) ShadowHint(actions.twoShots)
@@ -200,11 +201,11 @@ private fun BoxScope.CardGuide(back: Boolean) = Column(
     Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 32.dp),
     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 54f).border(2.dp, Color.White, RoundedCornerShape(12.dp)))
+    Box(Modifier.fillMaxWidth().aspectRatio(85.6f / 54f).border(2.dp, Color.White, DogShapes.Main))
     Text(
         stringResource(if (back) R.string.scan_card_back else R.string.scan_card_front),
         Modifier.clip(DogShapes.Small).background(DogColors.Dark).padding(horizontal = 14.dp, vertical = 8.dp),
-        color = Color.White, fontWeight = FontWeight.Bold,
+        color = Color.White, style = MaterialTheme.typography.titleSmall,
     )
 }
 
@@ -215,14 +216,14 @@ private fun BoxScope.ShadowHint(onTwoShots: () -> Unit) = Row(
     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        Text(stringResource(R.string.scan_shadow_title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(stringResource(R.string.scan_shadow_text), color = Color(0xFFC3CAD3), fontSize = 13.sp)
+        Text(stringResource(R.string.scan_shadow_title), color = Color.White, style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.scan_shadow_text), color = DogColors.DarkMuted, style = MaterialTheme.typography.bodySmall)
     }
     Box(
-        Modifier.heightIn(min = 48.dp).clip(DogShapes.Small).background(DogColors.DarkButton)
+        Modifier.heightIn(min = 44.dp).clip(DogShapes.Small).background(DogColors.DarkButton)
             .clickable(role = Role.Button, onClick = onTwoShots).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(stringResource(R.string.scan_use_two_shots), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+    ) { Text(stringResource(R.string.scan_use_two_shots), color = Color.White, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
@@ -235,11 +236,11 @@ private fun NoCamera(access: CameraAccess, actions: CameraActions) = Column(
         CameraAccess.BROKEN -> R.string.scan_camera_broken
         else -> R.string.scan_permission_denied
     }
-    Text(stringResource(text), color = Color.White, textAlign = TextAlign.Center, fontSize = 16.sp)
+    Text(stringResource(text), color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
     if (access != CameraAccess.BROKEN) {
-        PrimaryButton(
+        SecondaryButton(
             stringResource(if (access == CameraAccess.ASK) R.string.scan_permission_allow else R.string.scan_permission_settings),
-            actions.allow,
+            actions.allow, container = Color.White, content = DogColors.Ink,
         )
     }
 }
@@ -253,13 +254,20 @@ private fun Modes(ui: CameraUi, actions: CameraActions) = Box(Modifier.fillMaxWi
         )
         ScanMode.entries.forEach { mode ->
             val on = mode == ui.mode
+            val view = remember { BringIntoViewRequester() }
+            // The strip is wider than the screen; the chosen mode must be on it, also when a tool chose it.
+            if (on) LaunchedEffect(Unit) {
+                // Not before the strip has been laid out once.
+                withFrameNanos {}
+                view.bringIntoView()
+            }
             Box(
-                Modifier.heightIn(min = 48.dp).selectable(on, role = Role.Tab) { actions.mode(mode) }.padding(horizontal = 14.dp),
+                Modifier.bringIntoViewRequester(view).heightIn(min = 48.dp).selectable(on, role = Role.Tab) { actions.mode(mode) }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     stringResource(names[mode.ordinal]), color = if (on) DogColors.Yellow else Color(0xFFD4DAE1),
-                    fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                    style = MaterialTheme.typography.labelLarge,
                 )
             }
         }
@@ -273,31 +281,31 @@ private fun Controls(ui: CameraUi, actions: CameraActions, lastPage: ImageBitmap
 ) {
     val import = stringResource(R.string.scan_import)
     Box(
-        Modifier.size(60.dp).clip(DogShapes.Main).background(DogColors.DarkPanel)
+        Modifier.size(48.dp).clip(DogShapes.Main).background(DogColors.DarkPanel)
             .clickable(role = Role.Button, onClick = actions.import).semantics { contentDescription = import },
         contentAlignment = Alignment.Center,
     ) { DogIcon(R.drawable.ic_image, tint = Color.White) }
     val capture = stringResource(R.string.scan_capture)
     val ready = ui.access == CameraAccess.GRANTED && !ui.capturing
     Box(
-        Modifier.size(80.dp).alpha(if (ready) 1f else .4f).clip(CircleShape).border(4.dp, Color.White, CircleShape)
+        Modifier.size(72.dp).alpha(if (ready) 1f else .4f).clip(CircleShape).border(4.dp, Color.White, CircleShape)
             .clickable(ready, role = Role.Button, onClick = actions.capture).semantics { contentDescription = capture }
-            .padding(9.dp).clip(CircleShape).background(DogColors.Yellow),
+            .padding(8.dp).clip(CircleShape).background(DogColors.Yellow),
     )
     if (ui.pageCount == 0) {
-        Box(Modifier.size(60.dp))
+        Box(Modifier.size(48.dp))
     } else {
         val label = pluralStringResource(R.plurals.scan_view_pages, ui.pageCount, ui.pageCount)
         Box(
-            Modifier.size(60.dp).clickable(role = Role.Button, onClick = actions.pages).semantics { contentDescription = label },
+            Modifier.size(48.dp).clickable(role = Role.Button, onClick = actions.pages).semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
-            Picture(lastPage, label, Modifier.size(43.dp, 60.dp).background(Color.White), ContentScale.Crop)
+            Picture(lastPage, label, Modifier.size(34.dp, 48.dp).background(Color.White), ContentScale.Crop)
             Box(
-                Modifier.align(Alignment.TopEnd).heightIn(min = 24.dp).clip(CircleShape).background(DogColors.Yellow)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                Modifier.align(Alignment.TopEnd).heightIn(min = 18.dp).clip(CircleShape).background(Color.White)
+                    .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("${ui.pageCount}", color = DogColors.Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp) }
+            ) { Text("${ui.pageCount}", color = DogColors.Ink, style = MaterialTheme.typography.labelSmall) }
         }
     }
 }
