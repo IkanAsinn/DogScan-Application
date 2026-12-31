@@ -76,8 +76,10 @@ suspend fun readPages(
             val width = if (turned) page.cropBox.height else page.cropBox.width
             val height = if (turned) page.cropBox.width else page.cropBox.height
             var lines = LineStripper().lines(document, index)
-            val recognized = lines.isEmpty()
-            if (recognized) lines = recognize(pages, index, width, reader, folder)
+            // A scan may still have a stamp or a page number as real text, which must not hide what is in the picture.
+            val seen = if (lines.sumOf { it.text.length } < SPARSE) recognize(pages, index, width, reader, folder) else emptyList()
+            val recognized = seen.sumOf { it.text.length } > lines.sumOf { it.text.length }
+            if (recognized) lines = seen
             val paragraphs = paragraphs(lines, width, recognized)
             val pictures = if (figures) figuresOf(page, index, width, height, lines, folder) else emptyList()
             val blocks = paragraphs.toMutableList<Block>()
@@ -93,6 +95,9 @@ suspend fun readPages(
         progress.at(count, count)
     }
 }
+
+/** Fewer characters than this on a page are not taken for all of its text. */
+private const val SPARSE = 40
 
 private suspend fun recognize(pages: PageDocument, index: Int, width: Float, reader: TextReader, folder: File): List<Line> {
     val size = pages.sizes[index]
