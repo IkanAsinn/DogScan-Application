@@ -525,7 +525,8 @@ private fun Frame() = Canvas(Modifier.fillMaxSize()) {
 
 @Composable
 private fun NoCamera(access: CodeAccess, allow: () -> Unit) = Column(
-    Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
 ) {
     val message = when (access) {
         CodeAccess.ASK -> R.string.code_permission_ask
@@ -534,8 +535,11 @@ private fun NoCamera(access: CodeAccess, allow: () -> Unit) = Column(
     }
     Text(stringResource(message), color = Color.White, textAlign = TextAlign.Center)
     if (access != CodeAccess.BROKEN) {
-        PrimaryButton(
-            stringResource(if (access == CodeAccess.ASK) R.string.scan_permission_allow else R.string.scan_permission_settings), allow,
+        // The primary button is ink, which would not show on this screen.
+        val label = if (access == CodeAccess.ASK) R.string.scan_permission_allow else R.string.scan_permission_settings
+        SecondaryButton(
+            stringResource(label), allow,
+            container = Color.White, content = DogColors.Ink,
         )
     }
 }
@@ -551,7 +555,9 @@ private fun FoundPanel(found: CodeContent, actions: CodeActions) = Column(
         if (found.kind == CodeKind.WIFI) {
             WifiRow(R.string.code_network, found.network, R.string.code_copy_network) { actions.copy(found.network, false) }
             if (found.password.isNotEmpty()) {
-                WifiRow(R.string.code_password, found.password, R.string.code_copy_password) { actions.copy(found.password, true) }
+                WifiRow(R.string.code_password, found.password, R.string.code_copy_password) {
+                    actions.copy(found.password, true)
+                }
             }
         } else {
             SelectionContainer { Text(found.text) }

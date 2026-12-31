@@ -22,9 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +59,7 @@ import com.dogscan.app.scan.imaging.sizeOf
 import com.dogscan.app.scan.imaging.turned
 import com.dogscan.app.scan.screens.LocalImageDispatcher
 import com.dogscan.app.ui.DogColors
+import com.dogscan.app.ui.DogSlider
 import com.dogscan.app.ui.FilterButton
 import com.dogscan.app.ui.SegmentedChoice
 import com.dogscan.app.ui.ToolAction
@@ -119,7 +119,9 @@ fun cut(imageWidth: Int, imageHeight: Int, ratio: Float, crop: Crop): Cut {
 }
 
 /** [crop] after the finger moved the photo by [dx], [dy] and pinched it by [zoom], in a frame [viewWidth] wide. */
-fun moved(crop: Crop, imageWidth: Int, imageHeight: Int, ratio: Float, viewWidth: Float, dx: Float, dy: Float, zoom: Float): Crop {
+fun moved(
+    crop: Crop, imageWidth: Int, imageHeight: Int, ratio: Float, viewWidth: Float, dx: Float, dy: Float, zoom: Float,
+): Crop {
     val zoomed = crop.copy(zoom = (crop.zoom * zoom).coerceIn(1f, MAX_ZOOM))
     val now = cut(imageWidth, imageHeight, ratio, zoomed)
     val angle = -crop.straighten * PI.toFloat() / 180
@@ -281,7 +283,8 @@ fun IdPhotoScreen(work: ToolWork, onBack: () -> Unit) {
     val present = picture?.takeIf { it.file.exists() }
     if (present == null) {
         PictureStart(
-            stringResource(R.string.tool_id_photo), R.drawable.ic_id_photo, stringResource(R.string.id_photo_start), source, onBack,
+            stringResource(R.string.tool_id_photo), R.drawable.ic_id_photo, stringResource(R.string.id_photo_start), source,
+            onBack,
         )
     } else {
         IdPhotoEditor(work, present, crop, { crop = it }, source, onBack)
@@ -325,9 +328,10 @@ internal fun IdPhotoEditor(
     ) { modifier ->
         Column(modifier) {
             CropFrame(picture.file, size.ratio, crop, onCrop, Modifier.weight(1f).fillMaxWidth().padding(16.dp))
+            HorizontalDivider(color = DogColors.Line)
             Column(
                 Modifier.fillMaxWidth().background(Color.White).padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 ChipRow { PhotoSize.entries.forEach { FilterButton(it.label, size == it, { size = it }) } }
                 Straighten(crop.straighten) { onCrop(crop.copy(straighten = it)) }
@@ -339,7 +343,7 @@ internal fun IdPhotoEditor(
                     val count = sheetLayout(paper, size).cells.size
                     ChipRow {
                         Paper.entries.forEach { FilterButton(it.label, paper == it, { paper = it }) }
-                        Box(Modifier.size(1.dp, 24.dp).background(DogColors.Line))
+                        Box(Modifier.size(1.dp, 20.dp).background(DogColors.Line))
                         FilterButton("JPG", !pdf, { pdf = false })
                         FilterButton("PDF", pdf, { pdf = true })
                         Text(pluralStringResource(R.plurals.id_photo_copies, count, count), color = DogColors.Muted)
@@ -357,12 +361,9 @@ private fun Straighten(degrees: Float, onChange: (Float) -> Unit) = Row(
 ) {
     val label = stringResource(R.string.id_photo_straighten)
     Text(label, style = MaterialTheme.typography.labelMedium)
-    Slider(
+    DogSlider(
         degrees, { onChange(if (abs(it) < .5f) 0f else it) }, Modifier.weight(1f).semantics { contentDescription = label },
         valueRange = -15f..15f,
-        colors = SliderDefaults.colors(
-            thumbColor = DogColors.Ink, activeTrackColor = DogColors.Segment, inactiveTrackColor = DogColors.Segment,
-        ),
     )
     Text("${degrees.roundToInt()}°", Modifier.padding(end = 2.dp), style = MaterialTheme.typography.labelMedium)
 }

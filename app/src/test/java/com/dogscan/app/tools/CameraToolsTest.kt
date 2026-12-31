@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
+import com.dogscan.app.R
 import com.dogscan.app.scan.export.TextReader
 import com.dogscan.app.scan.screens.LocalImageDispatcher
 import com.dogscan.app.ui.DogColors
@@ -181,7 +182,9 @@ class CameraToolsTest {
     private fun code(text: String, format: BarcodeFormat, width: Int, height: Int): Bitmap {
         val bits = MultiFormatWriter().encode(text, format, width, height)
         return createBitmap(bits.width, bits.height).also {
-            for (y in 0 until bits.height) for (x in 0 until bits.width) it.setPixel(x, y, if (bits[x, y]) Color.BLACK else Color.WHITE)
+            for (y in 0 until bits.height) {
+                for (x in 0 until bits.width) it.setPixel(x, y, if (bits[x, y]) Color.BLACK else Color.WHITE)
+            }
         }
     }
 
@@ -254,12 +257,14 @@ class CameraToolsTest {
     private val taken = LocalDateTime.of(2026, 12, 31, 14, 5).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     @Test fun timestampScreen() {
-        val pictures = listOf(Picture(jpeg(portrait(), "a.jpg").path, taken), Picture(jpeg(portrait(1200, 900), "b.jpg").path, taken))
+        val photos = listOf(jpeg(portrait(), "a.jpg"), jpeg(portrait(1200, 900), "b.jpg"))
+        val pictures = photos.map { Picture(it.path, taken) }
         shot("timestamp") { TimestampEditor(work, pictures, source) {} }
     }
 
-    @Test fun timestampStart() = shot("timestamp_start") { PictureStart("Timestamp", com.dogscan.app.R.drawable.ic_clock,
-        context.getString(com.dogscan.app.R.string.timestamp_start), source) {} }
+    @Test fun timestampStart() = shot("timestamp_start") {
+        PictureStart("Timestamp", R.drawable.ic_clock, context.getString(R.string.timestamp_start), source) {}
+    }
 
     @Test fun idPhotoScreen() {
         val picture = Picture(jpeg(portrait()).path, taken)
@@ -272,7 +277,9 @@ class CameraToolsTest {
 
     @Test fun scanCodeScreen() = scanner("scan_code", null)
 
-    @Test fun scanCodeLink() = scanner("scan_code_link", parseCode("https://example.org/forms/register?id=2026", BarcodeFormat.QR_CODE))
+    @Test fun scanCodeLink() =
+        scanner("scan_code_link", parseCode("https://example.org/forms/register?id=2026", BarcodeFormat.QR_CODE))
 
-    @Test fun scanCodeWifi() = scanner("scan_code_wifi", parseCode("WIFI:T:WPA;S:Office 2nd floor;P:s3cret-pass;;", BarcodeFormat.QR_CODE))
+    @Test fun scanCodeWifi() =
+        scanner("scan_code_wifi", parseCode("WIFI:T:WPA;S:Office 2nd floor;P:s3cret-pass;;", BarcodeFormat.QR_CODE))
 }

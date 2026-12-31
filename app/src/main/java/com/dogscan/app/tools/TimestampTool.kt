@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -145,7 +146,8 @@ fun TimestampScreen(work: ToolWork, onBack: () -> Unit) {
     val present = remember(pictures) { pictures.filter { it.file.exists() } }
     if (present.isEmpty()) {
         PictureStart(
-            stringResource(R.string.tool_timestamp), R.drawable.ic_clock, stringResource(R.string.timestamp_start), source, onBack,
+            stringResource(R.string.tool_timestamp), R.drawable.ic_clock, stringResource(R.string.timestamp_start), source,
+            onBack,
         )
     } else {
         TimestampEditor(work, present, source, onBack)
@@ -206,13 +208,16 @@ internal fun TimestampEditor(work: ToolWork, pictures: List<Picture>, source: Pi
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 if (pictures.size > 1) Thumbnails(pictures, index) { shown = it }
+                HorizontalDivider(color = DogColors.Line)
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = panelLimit).background(Color.White).verticalScroll(rememberScrollState())
-                        .padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.fillMaxWidth().heightIn(max = panelLimit).background(Color.White)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     ChipRow {
-                        FilterButton(stringResource(R.string.timestamp_photo_date), mode == DateMode.PHOTO, { mode = DateMode.PHOTO })
+                        val photoDate = stringResource(R.string.timestamp_photo_date)
+                        FilterButton(photoDate, mode == DateMode.PHOTO, { mode = DateMode.PHOTO })
                         FilterButton(stringResource(R.string.timestamp_now), mode == DateMode.NOW, {
                             now = System.currentTimeMillis()
                             mode = DateMode.NOW
@@ -227,6 +232,7 @@ internal fun TimestampEditor(work: ToolWork, pictures: List<Picture>, source: Pi
                         StampFormat.entries.forEach { FilterButton(it.text(time), format == it, { format = it }) }
                     }
                     LineField(line) { line = it.take(80) }
+                    HorizontalDivider(Modifier.padding(top = 6.dp), color = DogColors.Line)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -256,7 +262,9 @@ internal fun TimestampEditor(work: ToolWork, pictures: List<Picture>, source: Pi
         picking = null
     }
     val current = LocalDateTime.ofInstant(Instant.ofEpochMilli(time), zone)
-    if (picking == PICK_DATE) DateDialog(current, { picking = null }) { day -> choose { day.toLocalDate().atTime(it.toLocalTime()) } }
+    if (picking == PICK_DATE) {
+        DateDialog(current, { picking = null }) { day -> choose { day.toLocalDate().atTime(it.toLocalTime()) } }
+    }
     if (picking == PICK_TIME) {
         TimeDialog(current, { picking = null }) { hour, minute -> choose { it.withHour(hour).withMinute(minute) } }
     }
@@ -343,7 +351,8 @@ private fun LineField(text: String, onChange: (String) -> Unit) {
         singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = DogColors.Ink),
     ) { field ->
         Box(
-            Modifier.height(44.dp).clip(DogShapes.Main).border(1.dp, DogColors.Line, DogShapes.Main).padding(horizontal = 12.dp),
+            Modifier.height(44.dp).clip(DogShapes.Main).border(1.dp, DogColors.Border, DogShapes.Main)
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (text.isEmpty()) Text(label, color = DogColors.Muted, maxLines = 1)
@@ -358,18 +367,19 @@ private fun Dot(color: Color, name: String, selected: Boolean, onClick: () -> Un
         .semantics { contentDescription = name },
     contentAlignment = Alignment.Center,
 ) {
-    Box(Modifier.size(34.dp).border(2.dp, if (selected) DogColors.Ink else Color.Transparent, CircleShape), Alignment.Center) {
-        Box(Modifier.size(24.dp).background(color, CircleShape).border(1.dp, DogColors.Line, CircleShape))
+    Box(Modifier.size(28.dp).border(1.5.dp, if (selected) DogColors.Ink else Color.Transparent, CircleShape), Alignment.Center) {
+        Box(Modifier.size(20.dp).background(color, CircleShape).border(1.dp, DogColors.Border, CircleShape))
     }
 }
 
 /** Four cells standing for the corners of the picture. */
 @Composable
 private fun CornerChoice(selected: StampCorner, onSelect: (StampCorner) -> Unit) = Column(
-    Modifier.clip(DogShapes.Small).border(1.dp, DogColors.Line, DogShapes.Small),
+    Modifier.clip(DogShapes.Small).border(1.dp, DogColors.Border, DogShapes.Small),
 ) {
     val names = listOf(
-        R.string.timestamp_top_left, R.string.timestamp_top_right, R.string.timestamp_bottom_left, R.string.timestamp_bottom_right,
+        R.string.timestamp_top_left, R.string.timestamp_top_right, R.string.timestamp_bottom_left,
+        R.string.timestamp_bottom_right,
     )
     StampCorner.entries.chunked(2).forEach { row ->
         Row {
@@ -384,8 +394,8 @@ private fun CornerChoice(selected: StampCorner, onSelect: (StampCorner) -> Unit)
                     contentAlignment = BiasAlignment(across, down),
                 ) {
                     Box(
-                        Modifier.size(if (on) 20.dp else 14.dp, if (on) 10.dp else 6.dp)
-                            .background(if (on) DogColors.Ink else DogColors.Line),
+                        Modifier.size(if (on) 18.dp else 12.dp, if (on) 6.dp else 4.dp)
+                            .background(if (on) DogColors.Ink else DogColors.Border),
                     )
                 }
             }

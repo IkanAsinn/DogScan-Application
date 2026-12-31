@@ -145,7 +145,8 @@ fun rememberPictureSource(work: ToolWork, several: Boolean, onPictures: (List<Pi
         },
         camera = {
             // Android refuses to open the camera app for an app that declares the permission and does not hold it.
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) shoot()
+            val held = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
+            if (held == PackageManager.PERMISSION_GRANTED) shoot()
             else permission.launch(Manifest.permission.CAMERA)
         },
         busy = busy,
