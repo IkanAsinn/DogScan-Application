@@ -1,0 +1,27 @@
+<resources>
+    <string name="convert_action">Convert</string>
+    <string name="convert_copy">Copy</string>
+    <string name="convert_copied">Text copied</string>
+    <string name="convert_text_too_long">This text is too long for that. Save it as a file instead.</string>
+    <string name="convert_reading">Reading page %1$d of %2$d</string>
+    <string name="convert_no_text">No text was found in this document.</string>
+    <string name="convert_no_text_page">No text on this page</string>
+    <string name="convert_text_only">Text only</string>
+    <string name="convert_text_pictures">Text and pictures</string>
+    <string name="convert_word_note">The text can be edited. Complex layouts and tables become simple text.</string>
+    <string name="convert_slides_note">Each slide is a picture of a page. The text on it cannot be edited.</string>
+    <string name="convert_select_all">All</string>
+    <string name="convert_select_none">None</string>
+    <string name="convert_standard">Standard</string>
+    <string name="convert_high">High</string>
+    <plurals name="convert_selected">
+        <item quantity="one">%1$d page selected</item>
+        <item quantity="other">%1$d pages selected</item>
+    </plurals>
+    <plurals name="convert_long_note">
+        <item quantity="one">%1$d page in one picture, %2$d × %3$d pixels</item>
+        <item quantity="other">%1$d pages in one picture, %2$d × %3$d pixels</item>
+    </plurals>
+    <string name="convert_long_split">Too long to stay readable as one picture: makes %1$d pictures.</string>
+    <string name="convert_print_failed">Printing is not available on this phone.</string>
+</resources>
