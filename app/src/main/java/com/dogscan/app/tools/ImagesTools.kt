@@ -71,7 +71,7 @@ fun ToImagesScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
             work.run { progress ->
                 val name = safeName(source.name, "DogScan")
                 val files = exportImages(source.pages, pages, type, fine, name, File(work.folder, "images"), progress)
-                ToolResult.Pictures(files, type)
+                ToolResult.Pictures(files, type, numbers = pages.map { it + 1 })
             }
         },
         actionEnabled = chosen.isNotEmpty(),

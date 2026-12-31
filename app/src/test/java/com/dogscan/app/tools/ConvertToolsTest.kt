@@ -85,7 +85,7 @@ class ConvertToolsTest {
             document.addPage(second)
             PDPageContentStream(document, second).use {
                 it.drawImage(image, 0f, 0f, PDRectangle.A4.width, PDRectangle.A4.height)
-                it.line("Second page text.", 60f, 770f)
+                it.line("Second page text, which a scanning app put on its picture.", 60f, 770f)
             }
             document.save(file)
         }
@@ -119,7 +119,7 @@ class ConvertToolsTest {
         val text = Regex("<w:t [^>]*>([^<]*)</w:t>").findAll(document).joinToString("") { it.groupValues[1] }
         val order = listOf(
             "Annual Report", "&lt;paper&gt; &amp; &quot;ink&quot;", "a second line before it ends here.", "The second paragraph",
-            "Text below the picture.", "Second page text.",
+            "Text below the picture.", "Second page text",
         )
         val at = order.map { text.indexOf(it) }
         assertTrue("$at in $text", at.all { it >= 0 } && at == at.sorted())
@@ -128,7 +128,7 @@ class ConvertToolsTest {
         assertTrue(title, "Heading1" in title && "<w:b/>" in title && "center" in title)
         val body = paragraphs.first { "first paragraph" in it }
         assertTrue(body, "ends here." in body && "Heading" !in body && "<w:sz w:val=\"24\"/>" in body)
-        assertTrue(paragraphs.first { "Second page text." in it }.contains("pageBreakBefore"))
+        assertTrue(paragraphs.first { "Second page text" in it }.contains("pageBreakBefore"))
         // The small picture stays, between its neighbours; the one that covers page 2 does not.
         assertEquals(1, Regex("<w:drawing>").findAll(document).count())
         assertTrue(document.indexOf("<w:drawing>") in document.indexOf("second paragraph")..document.indexOf("below the"))
@@ -197,6 +197,24 @@ class ConvertToolsTest {
         val file = writeLongImages(FakePages(count = 2), "Lease", File(folder, "long"), quiet).single()
         assertEquals("Lease.jpg", file.name)
         assertEquals(1240 to 3518, com.dogscan.app.scan.imaging.sizeOf(file))
+    }
+
+    @Test fun scanWithAStampIsStillRead() = runBlocking {
+        val file = File(folder, "stamped.pdf")
+        PDDocument().use { document ->
+            val picture = Bitmap.createBitmap(60, 80, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.LTGRAY) }
+            val page = PDPage(PDRectangle.A4)
+            document.addPage(page)
+            PDPageContentStream(document, page).use {
+                it.drawImage(LosslessFactory.createFromImage(document, picture), 0f, 0f, page.mediaBox.width, page.mediaBox.height)
+                it.line("Page 1", 280f, 30f)
+            }
+            document.save(file)
+        }
+        val reader = TextReader { listOf(TextLine("Everything that is written in the picture", 100f, 100f, 900f, 130f)) }
+        val found = mutableListOf<PageContent>()
+        readPages(file, FakePages(), reader, folder, false, quiet) { found += it }
+        assertEquals("Everything that is written in the picture", found.single().text)
     }
 
     @Test fun textThatXmlCannotHoldIsLeftOut() {

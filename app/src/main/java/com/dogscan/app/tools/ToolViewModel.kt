@@ -164,10 +164,10 @@ class ToolViewModel(
 
     private val chosenName get() = safeName(name, "DogScan")
 
-    /** The chosen name with the number the tool gave the picture, for example that of the page. */
+    /** The chosen name, with the number of the picture when there are several. */
     private fun pictureName(made: ToolResult.Pictures, file: File) =
         if (made.files.size == 1) "$chosenName.${made.type.extension}"
-        else "$chosenName ${file.nameWithoutExtension.takeLastWhile { it.isDigit() }}.${made.type.extension}"
+        else "$chosenName ${made.numbers[made.files.indexOf(file)]}.${made.type.extension}"
 
     /** Copies the result to [target], or adds pictures to the gallery. */
     fun save(target: Uri?) = finishing {

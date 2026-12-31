@@ -22,8 +22,11 @@ sealed interface ToolResult {
     /** One file. The user chooses its name and where it goes. [file] has the right extension already. */
     class Document(val file: File, override val note: String? = null) : ToolResult
 
-    /** Pictures for the gallery, as files of the given [type]. */
-    class Pictures(val files: List<File>, val type: ImageType, override val note: String? = null) : ToolResult
+    /** Pictures for the gallery, as files of the given [type]. [numbers] go into their names, for example those of the pages. */
+    class Pictures(
+        val files: List<File>, val type: ImageType, override val note: String? = null,
+        val numbers: List<Int> = files.indices.map { it + 1 },
+    ) : ToolResult
 }
 
 fun interface Progress {
