@@ -6,6 +6,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -19,6 +22,7 @@ import com.dogscan.app.FakePages
 import com.dogscan.app.data.DocKind
 import com.dogscan.app.scan.export.TextReader
 import com.dogscan.app.ui.DogScanTheme
+import com.dogscan.app.viewer.PageDocument
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSName
@@ -42,6 +46,7 @@ import java.io.File
 import java.util.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -257,6 +262,30 @@ class PagesToolsTest {
     private fun source(name: String = "Training proposal", pages: Int = 7, locked: Boolean = false) = ToolSource(
         name, name, DocKind.PDF, pdf("$name source.pdf", *Array(pages) { "page ${it + 1}" }), FakePages(count = pages), locked,
     )
+
+    @Test fun resultStaysOpenWhileShown() {
+        val closed = mutableListOf<String>()
+        var file by mutableStateOf(File("a.pdf"))
+        var shown: PageDocument? = null
+        show {
+            shown = rememberPdf(file) {
+                object : PageDocument by FakePages() {
+                    override suspend fun close() {
+                        closed += it.name
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertNotNull(shown)
+        Thread.sleep(200) // A wrong close would come from another thread.
+        assertEquals(emptyList<String>(), closed)
+
+        file = File("b.pdf")
+        rule.waitForIdle()
+        rule.waitUntil { closed.isNotEmpty() }
+        assertEquals(listOf("a.pdf"), closed)
+    }
 
     private fun show(content: @Composable () -> Unit) = rule.setContent { DogScanTheme(content = content) }
 

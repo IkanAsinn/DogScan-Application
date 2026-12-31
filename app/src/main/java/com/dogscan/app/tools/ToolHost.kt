@@ -208,11 +208,13 @@ private fun Result(model: ToolViewModel, result: ToolResult) {
 
 /** Null while it opens, and for a file that needs a password. */
 @Composable
-private fun rememberPdf(file: File): PageDocument? {
-    val pages by produceState<PageDocument?>(null, file) { value = runCatching { PdfPageDocument.open(file) }.getOrNull() }
+fun rememberPdf(file: File, open: suspend (File) -> PageDocument = PdfPageDocument::open): PageDocument? {
+    val pages by produceState<PageDocument?>(null, file) { value = runCatching { open(file) }.getOrNull() }
     val scope = LocalContext.current.container.scope
-    DisposableEffect(pages) { onDispose { pages?.let { scope.launch { it.close() } } } }
-    return pages
+    // The value of this moment: when a new file arrives, the old effect ends and must not close the new one.
+    val opened = pages
+    DisposableEffect(opened) { onDispose { opened?.let { scope.launch { it.close() } } } }
+    return opened
 }
 
 @Composable
