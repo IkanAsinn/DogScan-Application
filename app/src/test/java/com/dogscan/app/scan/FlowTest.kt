@@ -22,6 +22,7 @@ import com.dogscan.app.scan.imaging.sizeOf
 import com.dogscan.app.scan.session.Half
 import com.dogscan.app.scan.session.ScanMode
 import com.dogscan.app.scan.session.SessionStore
+import com.dogscan.scan.Look
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -29,6 +30,7 @@ import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -183,6 +185,19 @@ class FlowTest {
         vm.keepForLater()
 
         assertEquals(1, model().unfinished!!.pages.single().shots.size)
+    }
+
+    @Test fun choosingOffIsKeptAndRenderedWithoutAFilter() {
+        val vm = model()
+        vm.capture(ScanMode.BATCH)
+        val id = vm.session.value.pages.single().id
+
+        vm.setLook(id, Look.NONE, 1f, true)
+        imaging.finishes.clear()
+        runBlocking { vm.preview(id) }
+
+        assertEquals(Look.NONE, model().unfinished!!.pages.single().look)
+        assertEquals(listOf(Look.NONE), imaging.finishes.map { it.look })
     }
 
     @Test fun savingThePdfRecordsItAndDeletesTheScan() {

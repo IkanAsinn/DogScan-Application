@@ -46,6 +46,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
+private const val THUMBNAIL_SIDE = 240
+
 /** All heavy picture work of the app goes through this one thread, one job after another. */
 private val scanWorker = Dispatchers.IO.limitedParallelism(1)
 
@@ -289,6 +291,9 @@ class ScanViewModel(
     }
 
     suspend fun plain(page: Page): File? = work { renderer.plain(page) }
+
+    /** The page with another look, small, to choose from. */
+    suspend fun thumbnail(page: Page, look: Look): File? = work { renderer.render(page.copy(look = look), THUMBNAIL_SIDE) }
 
     /** Book halves share their photo, so corners are the same for both. */
     private fun keepShot(shot: Shot, onlyNew: Boolean) = change { session ->

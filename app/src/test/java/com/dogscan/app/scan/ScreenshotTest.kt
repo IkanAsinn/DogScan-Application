@@ -7,15 +7,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.dogscan.app.data.Settings
 import com.dogscan.app.scan.export.ExportOptions
+import com.dogscan.app.scan.export.Exporter
+import com.dogscan.app.scan.export.TextReader
 import com.dogscan.app.scan.imaging.PageRenderer
 import com.dogscan.app.scan.imaging.saveJpeg
 import com.dogscan.app.scan.screens.CameraAccess
@@ -34,12 +39,14 @@ import com.dogscan.app.scan.screens.PagesScreen
 import com.dogscan.app.scan.screens.TwoShotScreen
 import com.dogscan.app.scan.session.Page
 import com.dogscan.app.scan.session.ScanMode
+import com.dogscan.app.scan.session.SessionStore
 import com.dogscan.app.scan.session.Shot
 import com.dogscan.app.ui.DogScanTheme
 import com.dogscan.scan.Corner
 import com.dogscan.scan.Look
 import com.dogscan.scan.Quad
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -51,6 +58,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -129,18 +137,88 @@ class ScreenshotTest {
         CropScreen(null, IntSize(750, 1000), Samples.quad, Samples.page().asImageBitmap(), true, CropActions())
     }
 
-    private val light: @Composable () -> Unit = {
+    @Composable
+    private fun Light(look: Look = Look.CLEAN, count: Int = 3) {
+        val after = Samples.page(title = if (look == Look.BLACK_WHITE) "BLACK AND WHITE" else "RESIDENTIAL LEASE").asImageBitmap()
         LightScreen(
-            Samples.page(0xFFEADFC6.toInt(), shadow = true).asImageBitmap(), Samples.page().asImageBitmap(),
-            Look.CLEAN, 1f, true, LightActions(),
+            Samples.page(0xFFEADFC6.toInt(), shadow = true).asImageBitmap(), after, look, 1f, true, count,
+            Look.entries.associateWith { if (it == Look.NONE) Samples.page(0xFFEADFC6.toInt(), true).asImageBitmap() else after },
+            LightActions(),
         )
     }
 
-    @Test fun lighting() = shoot("8-light", light)
+    private fun shootLight(name: String, clicks: List<String> = emptyList(), content: @Composable () -> Unit = { Light() }) {
+        show(content)
+        clicks.forEach { compose.onNodeWithText(it).performClick() }
+        capture(name)
+    }
+
+    @Test fun lighting() = shootLight("8-light")
+
+    @Test fun lightingOff() = shootLight("8-light-off", content = { Light(Look.NONE, 1) })
+
+    @Test fun lightingCompare() = shootLight("8-light-compare", listOf("Compare"))
+
+    @Test fun lightingAdjust() = shootLight("8-light-adjust", listOf("Adjust"))
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun lightingSmall() = shootLight("8-light-small", listOf("Adjust"))
+
+    @Test @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    fun lightingLandscape() = shootLight("8-light-landscape", listOf("Adjust"))
 
     @Test fun lightingLargeFont() {
-        RuntimeEnvironment.setFontScale(1.6f)
-        shoot("8-light-large-font", light)
+        RuntimeEnvironment.setFontScale(2f)
+        shootLight("8-light-large-font", listOf("Adjust"))
+    }
+
+    @Test @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    fun cropLandscape() = shoot("7-crop-landscape") {
+        CropScreen(Samples.photo().asImageBitmap(), IntSize(750, 1000), Samples.quad, null, false, CropActions())
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun cropLargeFont() {
+        RuntimeEnvironment.setFontScale(2f)
+        shoot("7-crop-large-font") {
+            CropScreen(Samples.photo().asImageBitmap(), IntSize(750, 1000), Samples.quad, null, false, CropActions())
+        }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun exportLargeFont() {
+        RuntimeEnvironment.setFontScale(2f)
+        shoot("10-export-large-font") { Export(ExportOptions("Scan 2026-12-30", ExportOptions.Format.IMAGES)) }
+    }
+
+    @Test @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    fun pagesLandscape() = shoot("9-pages-landscape") { PagesScreen("Scan", pages, renderer::render.asLoader(), PagesActions()) }
+
+    @Test fun offIsChosenAndAllPagesFollow() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        PDFBoxResourceLoader.init(context)
+        val imaging = FakeImaging()
+        val vm = ScanViewModel(
+            SavedStateHandle(), SessionStore(File(context.filesDir, "scans")), imaging,
+            Exporter(context, TextReader { emptyList() }), FakeDocuments(), Settings(context), Dispatchers.Unconfined,
+        )
+        repeat(3) { vm.captured(vm.captureFile().also { Samples.photo().saveJpeg(it) }, ScanMode.BATCH) }
+        val first = vm.session.value.pages.first().id
+        show { LightRoute(vm, first, onBack = {}, onDone = {}) }
+
+        compose.waitForIdle()
+        imaging.finishes.clear()
+        compose.onNodeWithText("Off").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Look.NONE, Look.CLEAN, Look.CLEAN), vm.session.value.pages.map { it.look })
+        // Only the preview is made again, without a filter.
+        assertEquals(listOf(Look.NONE), imaging.finishes.map { it.look })
+        compose.onNodeWithText("Adjust").assertIsNotEnabled()
+
+        compose.onNodeWithText("All pages").performClick()
+        compose.waitForIdle()
+        assertEquals(List(3) { Look.NONE }, vm.session.value.pages.map { it.look })
+        assertEquals("Applied to all pages", ShadowToast.getTextOfLatestToast())
     }
 
     @Test fun pages() = shoot("9-pages") { PagesScreen("Scan 2026-12-30", pages, renderer::render.asLoader(), PagesActions()) }

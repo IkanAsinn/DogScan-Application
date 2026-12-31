@@ -2,9 +2,7 @@ package com.dogscan.app.scan.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -12,9 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -22,6 +18,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -37,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dogscan.app.R
@@ -46,12 +42,12 @@ import com.dogscan.app.scan.export.ExportOptions.Format
 import com.dogscan.app.scan.export.ImageType
 import com.dogscan.app.scan.export.PageSize
 import com.dogscan.app.scan.session.Page
+import com.dogscan.app.ui.ActionBar
 import com.dogscan.app.ui.DogColors
-import com.dogscan.app.ui.DogIcon
 import com.dogscan.app.ui.DogShapes
-import com.dogscan.app.ui.PrimaryButton
 import com.dogscan.app.ui.ScreenHeader
 import com.dogscan.app.ui.SegmentedChoice
+import com.dogscan.app.ui.ToolAction
 
 class ExportActions(
     val back: () -> Unit = {},
@@ -62,24 +58,24 @@ class ExportActions(
 
 @Composable
 fun ExportScreen(pages: List<Page>, load: PageLoader, options: ExportOptions, actions: ExportActions) =
-    Column(Modifier.fillMaxSize().background(DogColors.Background).navigationBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().background(DogColors.Background).imePadding()) {
         val count = pages.size
         ScreenHeader(stringResource(R.string.scan_export_title), pluralStringResource(R.plurals.scan_page_count, count, count), actions.back)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Stack(pages.take(4), load)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val label = stringResource(R.string.scan_file_name)
-                Text(label, fontWeight = FontWeight.SemiBold)
+                Text(label, style = MaterialTheme.typography.titleSmall)
                 OutlinedTextField(
                     options.name, { actions.change(options.copy(name = it)) },
                     Modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = true, shape = DogShapes.Main,
                 )
             }
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.scan_save_as), fontWeight = FontWeight.SemiBold)
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.scan_save_as), style = MaterialTheme.typography.titleSmall)
                 val type = options.imageType.name
                 FormatCard(options, Format.PDF, R.string.scan_pdf, pluralStringResource(R.plurals.scan_pdf_note, count, count), actions)
                 FormatCard(options, Format.IMAGES, R.string.scan_images, pluralStringResource(R.plurals.scan_images_note, count, count, type), actions)
@@ -87,7 +83,7 @@ fun ExportScreen(pages: List<Page>, load: PageLoader, options: ExportOptions, ac
             }
             if (options.format == Format.PDF) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.scan_page_size), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.scan_page_size), style = MaterialTheme.typography.titleSmall)
                     SegmentedChoice(
                         listOf(stringResource(R.string.scan_size_a4), stringResource(R.string.scan_size_picture)),
                         options.pageSize.ordinal, { actions.change(options.copy(pageSize = PageSize.entries[it])) },
@@ -99,8 +95,8 @@ fun ExportScreen(pages: List<Page>, load: PageLoader, options: ExportOptions, ac
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.scan_searchable), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text(stringResource(R.string.scan_searchable_note), color = DogColors.Muted, fontSize = 13.sp)
+                        Text(stringResource(R.string.scan_searchable), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.scan_searchable_note), color = DogColors.Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     Checkbox(options.searchable, null)
                 }
@@ -110,19 +106,13 @@ fun ExportScreen(pages: List<Page>, load: PageLoader, options: ExportOptions, ac
                 })
             }
         }
-        Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val share = stringResource(R.string.share)
-            Box(
-                Modifier.size(56.dp).clip(DogShapes.Main).border(1.dp, DogColors.Ink, DogShapes.Main)
-                    .clickable(enabled = count > 0, role = Role.Button, onClick = actions.share).semantics { contentDescription = share },
-                contentAlignment = Alignment.Center,
-            ) { DogIcon(R.drawable.ic_share, tint = DogColors.Ink) }
-            val save = when (options.format) {
-                Format.PDF -> stringResource(R.string.scan_save_pdf)
-                Format.IMAGES -> pluralStringResource(R.plurals.scan_save_images, count, count)
-                Format.ZIP -> stringResource(R.string.scan_save_zip)
-            }
-            PrimaryButton(save, actions.save, Modifier.weight(1f), enabled = count > 0)
+        val save = when (options.format) {
+            Format.PDF -> stringResource(R.string.scan_save_pdf)
+            Format.IMAGES -> pluralStringResource(R.plurals.scan_save_images, count, count)
+            Format.ZIP -> stringResource(R.string.scan_save_zip)
+        }
+        ActionBar(save, actions.save, enabled = count > 0) {
+            ToolAction(R.drawable.ic_share, stringResource(R.string.share), actions.share, enabled = count > 0)
         }
     }
 
@@ -130,16 +120,16 @@ fun ExportScreen(pages: List<Page>, load: PageLoader, options: ExportOptions, ac
 private fun FormatCard(options: ExportOptions, format: Format, name: Int, note: String, actions: ExportActions) {
     val on = options.format == format
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(DogShapes.Main).background(Color.White)
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(DogShapes.Main).background(Color.White)
             .border(2.dp, if (on) DogColors.Ink else DogColors.Line, DogShapes.Main)
             .selectable(on, role = Role.RadioButton) { actions.change(options.copy(format = format)) }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(on, null)
         Column {
-            Text(stringResource(name), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(note, color = DogColors.Muted, fontSize = 13.sp)
+            Text(stringResource(name), style = MaterialTheme.typography.titleSmall)
+            Text(note, color = DogColors.Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
