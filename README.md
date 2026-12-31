@@ -3,8 +3,9 @@
 Android app that shows Word, Excel, PowerPoint and PDF files the way they look on a PC, and turns photos of paper into clean, flat, evenly lit scans. Everything runs on the phone: the app has no internet permission.
 
 - **Viewer**: docx, xlsx, pptx, their older and OpenDocument versions, pdf, csv, txt and pictures. Office files are laid out by LibreOffice, with free fonts that have the same letter widths as Calibri, Cambria, Arial, Times New Roman and Courier New. The result is very close to Microsoft Office, not identical.
-- **Scanner**: finds the page, corrects the perspective, flattens curved paper, removes shadows and offers Clean, True color, Gray and B&W. Stamps and signatures can keep their color. Single, batch, book and ID card modes, and a two-shot mode that joins a photo with flash and one without.
+- **Scanner**: finds the page, corrects the perspective, flattens curved paper, removes shadows and offers Clean, True color, Gray and B&W, or no filter at all. Printed photos keep their look; stamps and signatures can keep their color. Single, batch, book, ID card, slides and whiteboard modes, and a two-shot mode that joins a photo with flash and one without.
 - **Export**: one PDF with searchable text, separate JPG or PNG images, or a ZIP.
+- **Tools**: sign, watermark, merge, extract and reorder pages, lock and unlock, compress, print; convert to PDF, Word (editable text), PowerPoint (a picture for each page), images or one long image; extract text, ID photos with print sheets, a date stamp for photos, and a QR and bar code reader.
 
 ## Build
 

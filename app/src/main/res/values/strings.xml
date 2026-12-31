@@ -9,4 +9,14 @@
     <string name="more_options">More options</string>
     <string name="share">Share</string>
     <string name="try_again">Try again</string>
+
+    <!-- Shown below the app name in the "Open with" list of Android -->
+    <string name="opens_pdf">PDF Viewer</string>
+    <string name="opens_word">Word Viewer</string>
+    <string name="opens_excel">Excel Viewer</string>
+    <string name="opens_powerpoint">PowerPoint Viewer</string>
+    <string name="opens_document">Document Viewer</string>
+    <string name="opens_spreadsheet">Spreadsheet Viewer</string>
+    <string name="opens_presentation">Presentation Viewer</string>
+    <string name="opens_text">Text Viewer</string>
 </resources>

@@ -57,7 +57,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.dogscan.app.R
 import com.dogscan.app.ui.DogColors
 import com.dogscan.app.ui.IconAction
-import com.dogscan.app.ui.SecondaryButton
+import com.dogscan.app.ui.OutlineButton
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -117,7 +117,9 @@ fun SlidesView(model: ViewerViewModel, content: Content.Pages, list: LazyGridSta
             }, model.search)
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SecondaryButton(stringResource(R.string.play_slideshow), { model.playing = true }, Modifier.fillMaxWidth(), R.drawable.ic_play)
+            Box(contentAlignment = Alignment.Center) {
+                OutlineButton(stringResource(R.string.play_slideshow), { model.playing = true }, icon = R.drawable.ic_play)
+            }
         }
         if (notes != null) item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
