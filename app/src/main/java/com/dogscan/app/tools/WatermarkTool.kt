@@ -122,7 +122,7 @@ fun writeWatermark(source: File, mark: Watermark, out: File, progress: Progress)
     val bitmap = mark.bitmap()
     val aspect = bitmap.width.toFloat() / bitmap.height
     stampPdf(source, out, progress, mark.opacity, { bitmap }) { _, width, height ->
-        watermarkPlaces(mark, aspect, width, height).map { Stamp("mark", it) }
+        watermarkPlaces(mark, aspect, width, height).map { PageStamp("mark", it) }
     }
 }
 

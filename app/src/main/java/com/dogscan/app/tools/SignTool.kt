@@ -77,7 +77,7 @@ fun writeSignatures(source: File, marks: List<SignMark>, out: File, progress: Pr
         bounds.outWidth.toFloat() / bounds.outHeight
     }
     stampPdf(source, out, progress, 1f, { checkNotNull(BitmapFactory.decodeFile(it)) }) { page, width, height ->
-        marks.filter { it.page == page }.map { Stamp(it.path, signPlace(it, aspects.getValue(it.path), width, height)) }
+        marks.filter { it.page == page }.map { PageStamp(it.path, signPlace(it, aspects.getValue(it.path), width, height)) }
     }
 }
 

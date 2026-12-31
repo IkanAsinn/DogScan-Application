@@ -106,7 +106,7 @@ class PageFrame(val left: Float, val bottom: Float, val width: Float, val height
 }
 
 /** A picture, named by [image], at a place on one page. */
-data class Stamp(val image: String, val place: Placed)
+data class PageStamp(val image: String, val place: Placed)
 
 /**
  * Writes [source] to [out] with the [stamps] of each page, which get the page number and the size of the shown page.
@@ -114,7 +114,7 @@ data class Stamp(val image: String, val place: Placed)
  */
 fun stampPdf(
     source: File, out: File, progress: Progress, opacity: Float, load: (String) -> Bitmap,
-    stamps: (page: Int, width: Float, height: Float) -> List<Stamp>,
+    stamps: (page: Int, width: Float, height: Float) -> List<PageStamp>,
 ) {
     PDDocument.load(source, MemoryUsageSetting.setupTempFileOnly()).use { document ->
         val images = HashMap<String, PDImageXObject>()
