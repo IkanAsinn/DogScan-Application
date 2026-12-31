@@ -112,7 +112,7 @@ fun ExtractTextScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
             ) {
                 LinearProgressIndicator(
                     { now.done.toFloat() / now.total.coerceAtLeast(1) }, Modifier.fillMaxWidth(),
-                    color = DogColors.Yellow, trackColor = DogColors.Segment,
+                    color = DogColors.Ink, trackColor = DogColors.Line,
                 )
             }
             Reading.Failed -> Message(modifier, stringResource(R.string.tool_failed))
@@ -130,7 +130,7 @@ private fun TextSheet(pages: List<String>, modifier: Modifier) = SelectionContai
             Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.scan_page_number, index + 1), Modifier.semantics { heading() },
-                    color = DogColors.Muted, style = MaterialTheme.typography.labelSmall,
+                    color = DogColors.Muted, style = MaterialTheme.typography.bodySmall,
                 )
                 if (page.isBlank()) {
                     Text(
