@@ -277,7 +277,7 @@ fun ReorderScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                 R.drawable.ic_trash, stringResource(R.string.pages_delete), { delete(selected) },
                 enabled = selected.isNotEmpty() && !all,
             )
-            ToolAction(R.drawable.ic_back, stringResource(R.string.scan_undo), ::undo, enabled = deleted.isNotEmpty())
+            ToolAction(R.drawable.ic_undo, stringResource(R.string.scan_undo), ::undo, enabled = deleted.isNotEmpty())
         },
     ) { modifier ->
         val grid = rememberLazyGridState()

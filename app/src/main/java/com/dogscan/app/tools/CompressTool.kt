@@ -270,9 +270,9 @@ fun CompressScreen(source: ToolSource, work: ToolWork, onBack: () -> Unit) {
                         val on = choice == level
                         Column(
                             Modifier.weight(1f).heightIn(min = 56.dp).clip(DogShapes.Main)
-                                .border(if (on) 2.dp else 1.dp, if (on) DogColors.Ink else DogColors.Line, DogShapes.Main)
+                                .border(if (on) 1.5.dp else 1.dp, if (on) DogColors.Ink else DogColors.Border, DogShapes.Main)
                                 .selectable(on, role = Role.RadioButton) { level = choice }.padding(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
                                 stringResource(choice.title),

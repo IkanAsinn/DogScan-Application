@@ -1,11 +1,9 @@
 package com.dogscan.app.tools
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,13 +12,13 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.dogscan.app.R
 import com.dogscan.app.scan.export.safeName
 import com.dogscan.app.ui.DogColors
-import com.dogscan.app.ui.DogShapes
 import com.dogscan.app.ui.DragState
 import com.dogscan.app.ui.IconAction
 import com.dogscan.app.ui.ToolAction
@@ -79,8 +76,7 @@ private fun FileList(sources: List<ToolSource>, merging: Boolean, actions: Merge
     val drag = remember(grid) { DragState(grid) }
     Column(modifier) {
         LazyVerticalGrid(
-            GridCells.Fixed(1), Modifier.weight(1f).dragToReorder(grid, drag, actions.move), state = grid,
-            contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            GridCells.Fixed(1), Modifier.padding(top = 8.dp).weight(1f).dragToReorder(grid, drag, actions.move), state = grid,
         ) {
             itemsIndexed(sources, key = { _, source -> source.id }) { index, source ->
                 FileRow(
@@ -105,30 +101,35 @@ private fun FileList(sources: List<ToolSource>, merging: Boolean, actions: Merge
 private fun FileRow(index: Int, count: Int, source: ToolSource, actions: MergeActions, modifier: Modifier) {
     val earlier = stringResource(R.string.scan_move_earlier)
     val later = stringResource(R.string.scan_move_later)
-    Row(
-        modifier.fillMaxWidth().clip(DogShapes.Main).background(Color.White).border(1.dp, DogColors.Line, DogShapes.Main)
-            .semantics(mergeDescendants = true) {
-                customActions = listOfNotNull(
-                    CustomAccessibilityAction(earlier) { actions.move(index, index - 1); true }.takeIf { index > 0 },
-                    CustomAccessibilityAction(later) { actions.move(index, index + 1); true }.takeIf { index < count - 1 },
+    Column(modifier.fillMaxWidth().background(Color.White)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(earlier) { actions.move(index, index - 1); true }.takeIf { index > 0 },
+                        CustomAccessibilityAction(later) { actions.move(index, index + 1); true }.takeIf { index < count - 1 },
+                    )
+                }
+                .padding(start = 20.dp, top = 10.dp, bottom = 10.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(44.dp, 62.dp), contentAlignment = Alignment.Center) {
+                PagePicture(source.pages, 0, 150, source.name)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(source.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val pages = source.pages.sizes.size
+                Text(
+                    pluralStringResource(R.plurals.merge_pages, pages, pages), color = DogColors.Muted,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
-            .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(44.dp, 62.dp), contentAlignment = Alignment.Center) { PagePicture(source.pages, 0, 150, source.name) }
-        Column(Modifier.weight(1f)) {
-            Text(source.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val pages = source.pages.sizes.size
-            Text(
-                pluralStringResource(R.plurals.merge_pages, pages, pages), color = DogColors.Muted,
-                style = MaterialTheme.typography.bodySmall,
+            IconAction(
+                R.drawable.ic_close, stringResource(R.string.merge_remove, source.name), { actions.remove(source) },
+                tint = DogColors.Muted,
             )
         }
-        IconAction(
-            R.drawable.ic_close, stringResource(R.string.merge_remove, source.name), { actions.remove(source) },
-            tint = DogColors.Muted,
-        )
+        HorizontalDivider(color = DogColors.Line)
     }
 }
 
