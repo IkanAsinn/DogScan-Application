@@ -2,6 +2,7 @@ package com.dogscan.app
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 class BackTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private lateinit var nav: NavHostController
+    private var homeBacks = 0
 
     private fun start() {
         rule.setContent {
@@ -42,6 +44,8 @@ class BackTest {
             DogScanTheme {
                 SlidingNavHost(nav, "home") {
                     composable("home") {
+                        // Like the camera and the tabs, which do something of their own on Back.
+                        BackHandler { homeBacks++ }
                         LibraryScaffold(Tab.HOME, {}, {}) { space ->
                             HomeTab(HomeState(sampleItems, "", null, true), HomeActions(), { null }, space)
                         }
@@ -77,7 +81,19 @@ class BackTest {
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         assertEquals("home", nav.currentDestination?.route)
+        assertEquals("the gesture belongs to the screen on top", 0, homeBacks)
         rule.onNodeWithText("About & licenses").assertDoesNotExist()
+    }
+
+    @Test fun backButton() {
+        start()
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertEquals("home", nav.currentDestination?.route)
+        assertEquals(0, homeBacks)
+
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(1, homeBacks)
     }
 
     @Test fun swipeFromTheRightAndCancel() {
